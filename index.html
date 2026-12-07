@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nidaros CTC v2.51</title>
+<title>Nidaros CTC v2.52</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font:14px/1.4 system-ui,Segoe UI,sans-serif;color:#1c1f24;background:#eef0f3;height:100vh;display:flex;flex-direction:column}
@@ -65,7 +65,7 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </head>
 <body>
 <header>
-  <h1 title="Gruppemåler for NBSK-stevner på Jonsvatnet">Nidaros CTC <small style="font-weight:400;opacity:.95">v2.51</small></h1>
+  <h1 title="Gruppemåler for NBSK-stevner på Jonsvatnet">Nidaros CTC <small style="font-weight:400;opacity:.95">v2.52</small></h1>
   <input type="file" id="file"> <!-- uten accept: iOS gråer ellers ut PDF/TIFF/HEIC i filvelgeren; typen sjekkes i loadImage -->
   <label id="pickl" for="file">📁 Velg bilde</label>
   <label id="camlbl">📷 Ta bilde<input type="file" id="filecam" accept="image/*" capture="environment"></label>
@@ -161,7 +161,7 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
             <div id="calinfo"><small>Ikke kalibrert.</small></div>
       <div id="autocal"></div>
       <div><button id="autocalbtn" title="Finner den svarte firkanten på skiva og regner skala ut fra kjent størrelse (1 tomme på 100 m, 2 tommer på 200 m)">Auto-kalibrer fra firkanten</button>
-        <label title="Utvendig sidelengde på den svarte firkanten. Tomt = 24,4 mm (norsk 100 m), 25,4 mm (svensk 100 m) / 50,8 mm (200 m)."><small>Firkant mm</small> <input type="number" id="sqmm" step="0.01" placeholder="auto" style="width:64px"></label></div>
+        <label title="Utvendig sidelengde på den svarte firkanten. Tomt = 25,06 mm (norsk 100 m, målt med skyvelære), 25,4 mm (svensk 100 m) / 50,8 mm (200 m)."><small>Firkant mm</small> <input type="number" id="sqmm" step="0.01" placeholder="auto" style="width:64px"></label></div>
       <div id="frameinfo"><small></small></div>
     </fieldset>
     <fieldset><legend>Linjal – test kalibreringen</legend>
@@ -179,7 +179,7 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
       <small>NBSF Vedtekter 2016 §3.6.13–3.6.17: Gruppestørrelse er største <b>senter-til-senter</b>-avstand mellom ytterhullene (ytterkant til ytterkant minus kaliber). Kun hull innenfor eller tangerende rammen telles. 1 MOA tillegg per hull utenfor rammen og per manglende skudd: 29,09 mm (100 m), 58,18 mm (200 m), 87,27 mm (300 m), 145,45 mm (500 m).</small>
     </fieldset>
     <details id="about"><summary style="cursor:pointer;font-weight:600;margin:8px 0 6px">Om Nidaros CTC</summary>
-    <fieldset class="vfs"><legend>Nidaros CTC v2.51</legend>
+    <fieldset class="vfs"><legend>Nidaros CTC v2.52</legend>
       <div><b>Gruppemåler for NBSK-stevner på Jonsvatnet.</b> Måler gruppestørrelse (senter-til-senter) fra skann eller foto av skiver.</div>
       <div style="margin-top:6px">© 2026 C. Lauvrud · <a href="mailto:lauvrud@gmail.com">lauvrud@gmail.com</a></div>
       <div style="margin-top:6px"><b>Lisens:</b> <a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noopener">PolyForm Noncommercial 1.0.0</a>. Gratis for privat bruk og for ideelle foreninger (skytterlag, trening, stevner uten fortjeneste). <b>All kommersiell bruk, videresalg eller bruk i kommersielle produkter krever skriftlig tillatelse.</b> Programmet leveres uten garanti; resultatet er et hjelpemiddel, og måleansvarlig står for den endelige bedømmingen.</div>
@@ -336,7 +336,7 @@ const I18N=(()=>{
     ['Bruk husket rammemål til skala etter oppretting','Use the remembered frame dimension for the scale after straightening'],
     ['Finner den svarte firkanten på skiva og regner skala ut fra kjent størrelse (1 tomme på 100 m, 2 tommer på 200 m)','Finds the black square on the target and computes the scale from its known size (1 inch at 100 m, 2 inches at 200 m)'],
     ['Auto-kalibrer fra firkanten','Auto-calibrate from the square'],
-    ['Utvendig sidelengde på den svarte firkanten. Tomt = 24,4 mm (norsk 100 m), 25,4 mm (svensk 100 m) / 50,8 mm (200 m).','Outer side length of the black square. Empty = 24.4 mm (Norwegian 100 m), 25.4 mm (Swedish 100 m) / 50.8 mm (200 m).'],
+    ['Utvendig sidelengde på den svarte firkanten. Tomt = 25,06 mm (norsk 100 m, målt med skyvelære), 25,4 mm (svensk 100 m) / 50,8 mm (200 m).','Outer side length of the black square. Empty = 25.06 mm (Norwegian 100 m, caliper-measured), 25.4 mm (Swedish 100 m) / 50.8 mm (200 m).'],
     ['Firkant mm','Square mm'],
     ['Linjal – test kalibreringen','Ruler – test the calibration'],
     ['Velg verktøyet «Linjal» og klikk to punkter med kjent avstand (f.eks. to streker på en linjal eller sidene på firkanten). Skriv inn den kjente avstanden for å se avviket.','Choose the “Ruler” tool and click two points a known distance apart (e.g. two marks on a ruler or the sides of the square). Enter the known distance to see the deviation.'],
@@ -395,7 +395,7 @@ const I18N=(()=>{
     ['skannerens oppløsning (','scanner resolution ('],['den svarte firkanten','the black square'],
     // ---------- kalibrering ----------
     ['Skala fra skannerens oppløsning: ','Scale from the scanner resolution: '],
-    [' mm/piksel fra firkanten (24,4 mm); rammen avviker ',' mm/pixel from the square (24.4 mm); the frame deviates by '],
+    [' mm/piksel fra firkanten (25,06 mm); rammen avviker ',' mm/pixel from the square (25.06 mm); the frame deviates by '],
     [' mm/piksel fra husket rammemål.',' mm/pixel from the remembered frame dimension.'],
     [' mm/piksel fra rammens mål (',' mm/pixel from the frame dimension ('],[' mm, senterlinje). ',' mm, center line). '],
     [' dpi) fra firkanten, automatisk. ',' dpi) from the square, automatically. '],
@@ -842,7 +842,7 @@ function showFrameInfo(){const v=rememberedFw();$('frameinfo').innerHTML=v?`<sma
 /* ---------- automatisk kalibrering mot den svarte firkanten ---------- */
 function autoSquare(){
   const img=S.img;if(!img)return null;
-  const dist=+$('dist').value,L=+$('sqmm').value||(dist===100?($('stype').value==='norsk'?24.4:25.4):dist===200?50.8:0);if(!L)return null;
+  const dist=+$('dist').value,L=+$('sqmm').value||(dist===100?($('stype').value==='norsk'?25.06:25.4):dist===200?50.8:0);if(!L)return null;
   const W0=img.width,H0=img.height,f=Math.min(1,1000/Math.max(W0,H0)),w=Math.round(W0*f),h=Math.round(H0*f);
   const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(img,0,0,w,h);
   const d=x.getImageData(0,0,w,h).data,lum=new Float32Array(w*h);for(let i=0;i<w*h;i++){const j=i*4;lum[i]=0.299*d[j]+0.587*d[j+1]+0.114*d[j+2]}
@@ -928,7 +928,7 @@ function recal(){
   if($('usedpi').checked&&!S.rect&&+$('dpi').value>0){S.scale=25.4/+$('dpi').value;S.scaleSrc='dpi';
     $('calinfo').innerHTML=`<small>Skala fra skannerens oppløsning: ${f2(S.scale,4)} mm/piksel (${$('dpi').value} dpi). Kulehull ≈ ${f2(+$('dia').value/S.scale,1)} px.</small>`;return}
   if(S.rect&&S.nomScale&&S.autoSq&&S.autoSq.s>0&&S.autoSq.u<0.015&&+$('dist').value===100&&$('stype').value==='norsk'&&Math.abs(S.autoSq.s/S.nomScale-1)>0.01){S.scale=S.autoSq.s;S.scaleSrc='sq'; // norske 100 m-skiver: klubbens utskrifter avviker fra rammemålet, firkanten (24,4 mm) er mer pålitelig
-    $('calinfo').innerHTML=`<small>Skala ${f2(S.scale,4)} mm/piksel fra firkanten (24,4 mm); rammen avviker ${f2((S.nomScale/S.autoSq.s-1)*100,1)} %. Kulehull ≈ ${f2(+$('dia').value/S.scale,1)} px.</small>`;return}
+    $('calinfo').innerHTML=`<small>Skala ${f2(S.scale,4)} mm/piksel fra firkanten (25,06 mm); rammen avviker ${f2((S.nomScale/S.autoSq.s-1)*100,1)} %. Kulehull ≈ ${f2(+$('dia').value/S.scale,1)} px.</small>`;return}
   if(S.autoScale){S.scale=S.autoScale;S.scaleSrc='frame';
     $('calinfo').innerHTML=`<small>Skala ${f2(S.scale,4)} mm/piksel fra husket rammemål. Kulehull ≈ ${f2(+$('dia').value/S.scale,1)} px. Kalibrer på nytt hvis det ikke stemmer.</small>`;return}
   if(S.rect&&S.nomScale){S.scale=S.nomScale;S.scaleSrc='frame';$('calinfo').innerHTML=`<small>Skala ${f2(S.scale,4)} mm/piksel fra rammens mål (${$('fw').value}×${$('fh').value} mm, senterlinje). Kulehull ≈ ${f2(+$('dia').value/S.scale,1)} px. Firkanten brukes som kontroll.</small>`;return}
@@ -1542,7 +1542,7 @@ async function saveMeasured(){
       const put=async(f,b)=>{const h=await sub.getFileHandle(f,{create:true}),w=await h.createWritable();await w.write(b);await w.close()};
       await put('maalt.png',ann);
       await put('bilde.png',await toBlob(S.img));
-      await put('data.json',JSON.stringify({program:'Nidaros CTC v2.51',navn:name,tidspunkt:new Date().toISOString(),avstand_m:+$('dist').value,kulediameter_mm:+$('dia').value,skala_mm_per_piksel:S.scale,
+      await put('data.json',JSON.stringify({program:'Nidaros CTC v2.52',navn:name,tidspunkt:new Date().toISOString(),avstand_m:+$('dist').value,kulediameter_mm:+$('dia').value,skala_mm_per_piksel:S.scale,
         ctc_mm:r&&r.g?r.g.ctc:null,straff_antall:r?r.pen:null,straff_mm:r?r.penMm:null,resultat_mm:r&&r.g?r.official:null,skudd_utenfor_ramma_manuelt:r?r.miss:0,
         hull_piksler:S.holes.map(h=>({x:+h.x.toFixed(1),y:+h.y.toFixed(1)}))},null,2));
       msg(`Lagret i «${dirHandle.name}/${fn}» (maalt.png, bilde.png, data.json).`);return true;
