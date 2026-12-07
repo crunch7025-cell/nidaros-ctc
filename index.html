@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nidaros CTC v2.59</title>
+<title>Nidaros CTC v2.60</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font:14px/1.4 system-ui,Segoe UI,sans-serif;color:#1c1f24;background:#eef0f3;height:100vh;display:flex;flex-direction:column}
@@ -65,7 +65,7 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </head>
 <body>
 <header>
-  <h1 title="Gruppemåler for NBSK-stevner på Jonsvatnet">Nidaros CTC <small style="font-weight:400;opacity:.95">v2.59</small></h1>
+  <h1 title="Gruppemåler for NBSK-stevner på Jonsvatnet">Nidaros CTC <small style="font-weight:400;opacity:.95">v2.60</small></h1>
   <input type="file" id="file"> <!-- uten accept: iOS gråer ellers ut PDF/TIFF/HEIC i filvelgeren; typen sjekkes i loadImage -->
   <label id="pickl" for="file">📁 Velg bilde</label>
   <label id="camlbl">📷 Ta bilde<input type="file" id="filecam" accept="image/*" capture="environment"></label>
@@ -182,7 +182,7 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
       <small>NBSF Vedtekter 2016 §3.6.13–3.6.17: Gruppestørrelse er største <b>senter-til-senter</b>-avstand mellom ytterhullene (ytterkant til ytterkant minus kaliber). Kun hull innenfor eller tangerende rammen telles. 1 MOA tillegg per hull utenfor rammen og per manglende skudd: 29,09 mm (100 m), 58,18 mm (200 m), 87,27 mm (300 m), 145,45 mm (500 m).</small>
     </fieldset>
     <details id="about"><summary style="cursor:pointer;font-weight:600;margin:8px 0 6px">Om Nidaros CTC</summary>
-    <fieldset class="vfs"><legend>Nidaros CTC v2.59</legend>
+    <fieldset class="vfs"><legend>Nidaros CTC v2.60</legend>
       <div><b>Gruppemåler for NBSK-stevner på Jonsvatnet.</b> Måler gruppestørrelse (senter-til-senter) fra skann eller foto av skiver.</div>
       <div style="margin-top:6px">© 2026 C. Lauvrud · <a href="mailto:lauvrud@gmail.com">lauvrud@gmail.com</a></div>
       <div style="margin-top:6px"><b>Lisens:</b> <a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noopener">PolyForm Noncommercial 1.0.0</a>. Gratis for privat bruk og for ideelle foreninger (skytterlag, trening, stevner uten fortjeneste). <b>All kommersiell bruk, videresalg eller bruk i kommersielle produkter krever skriftlig tillatelse.</b> Programmet leveres uten garanti; resultatet er et hjelpemiddel, og måleansvarlig står for den endelige bedømmingen.</div>
@@ -474,6 +474,7 @@ const I18N=(()=>{
     ['Klikk to punkter med kjent avstand. Dra i endepunktene for å justere.','Click two points a known distance apart. Drag the end points to adjust.'],
     ['Klikk to punkter med kjent avstand.','Click two points a known distance apart.'],
     ['Klikk de fire hjørnene av ramma (ytterkant av rammelinja), rundt i ring. Dra i et hjørne for å justere.','Click the four corners of the frame (outer edge of the frame line) in a circle. Drag a corner to adjust.'],
+    ['Kort klikk setter nytt hull. Trykk og dra på tomt sted flytter bildet, dra i et hull flytter hullet. Shift-klikk eller høyreklikk sletter.','A short click places a new hole. Press and drag on an empty spot to move the image, drag a hole to move the hole. Shift-click or right-click deletes.'],
     ['Klikk for nytt hull, dra for å flytte, Shift-klikk eller høyreklikk for å slette.','Click for a new hole, drag to move, Shift-click or right-click to delete.'],
     ['Dra et rektangel rundt merkelappen. Teksten leses og settes inn i «Navn».','Drag a rectangle around the label. The text is read and put into “Name”.'],
     ['Dra for å flytte bildet. (Ctrl+dra fungerer i alle moduser.)','Drag to move the image. (Ctrl+drag works in all modes.)'],
@@ -1025,8 +1026,11 @@ function ringFit0(img,nom,dist){
   let best=null;
   const fr=S.frame.length===2?{x0:Math.min(S.frame[0].x,S.frame[1].x),x1:Math.max(S.frame[0].x,S.frame[1].x),y0:Math.min(S.frame[0].y,S.frame[1].y),y1:Math.max(S.frame[0].y,S.frame[1].y)}:null; // bare målet inne i ramma (arket har flere mål)
   const spreadOf=rings=>{const r=rings.map(x=>x.nom/x.d);return (Math.max(...r)-Math.min(...r))/2/(r.reduce((a,b)=>a+b,0)/r.length)};
-  for(const q of cands.slice(0,6)){const rings=measure(q.cx,q.cy); // alle mål på arket: best passform (flest ringer, så minst spredning)
-    if(rings.length>=3){const sp=spreadOf(rings);if(!best||rings.length>best.rings.length||(rings.length===best.rings.length&&sp<best.sp))best={cx:q.cx,cy:q.cy,rings,sp,out:!!fr&&!(q.cx>fr.x0&&q.cx<fr.x1&&q.cy>fr.y0&&q.cy<fr.y1)}}}
+  const isIn=q=>!fr||(q.cx>fr.x0&&q.cx<fr.x1&&q.cy>fr.y0&&q.cy<fr.y1);
+  const pick=pool=>{let bst=null;for(const q of pool.slice(0,6)){const rings=measure(q.cx,q.cy); // best passform: flest ringer, så minst spredning
+    if(rings.length>=3){const sp=spreadOf(rings);if(!bst||rings.length>bst.rings.length||(rings.length===bst.rings.length&&sp<bst.sp))bst={cx:q.cx,cy:q.cy,rings,sp,out:!isIn(q)}}}return bst};
+  // konkurranseskiva (målet inne i ramma) måles først; sighter-skiva utenfor ramma brukes bare hvis det ikke går
+  best=pick(cands.filter(isIn));if(!best||best.rings.length<nom.length-1)best=(()=>{const o=pick(cands.filter(q=>!isIn(q)));return o&&(!best||o.rings.length>best.rings.length)?o:best})();
   if(!best)return null;
   const rt=best.rings.map(r=>r.nom/r.d),m=rt.reduce((a,b)=>a+b,0)/rt.length,sRing=rt.slice().sort((a,b)=>a-b)[rt.length>>1];
   const an=best.rings.filter(r=>r.dx&&r.dy).map(r=>r.dx/r.dy-1).sort((a,b)=>a-b),aniso=an.length?an[an.length>>1]:null;
@@ -1035,9 +1039,9 @@ function ringRows(L,S0){ // rader til kalibreringsmerket
   const rf=ringFit();if(!rf)return null;const out={rows:[],skipped:[],lv:0};
   const d=(rf.sRing/S0-1)*100,ad=Math.abs(d);
   if(ad>8){out.skipped.push(`ringene ikke vurdert (avviker ${f2(ad,0)} %, trolig feil gjenkjent)`);return out}
-  const l=ad<=1.5?0:ad<=3?1:2;
+  const l=ad<=2.5?0:ad<=4?1:2; // ringene på konkurranseskiva måles ca. 1 % små i bilder (tynne linjer, kantutflyting), så grensene er romsligere enn for ramme og firkant
   const full=rf.n>=rf.tot-1; // med færre ringer (hull eller streker i veien) er målet bare veiledende
-  out.rows.push({l:full?l:0,txt:`ringene ${d>0?'+':d<0?'−':''}${f2(ad,1)} % (${rf.n} av ${rf.tot} ringer, tommemål${full?'':'; få ringer funnet, bare veiledende'})`,lim:'(grense ±1,5 %, kritisk ±3 %)'});out.lv=full?Math.min(l,1):0;
+  out.rows.push({l:full?l:0,txt:`ringene ${d>0?'+':d<0?'−':''}${f2(ad,1)} % (${rf.n} av ${rf.tot} ringer, tommemål${full?'':'; få ringer funnet, bare veiledende'})`,lim:'(grense ±2,5 %, kritisk ±4 %)'});out.lv=full?Math.min(l,1):0;
   if(full&&rf.aniso!=null&&Math.abs(rf.aniso)>0.025){out.rows.push({l:1,txt:`ringene er ikke runde (${f2(Math.abs(rf.aniso)*100,1)} % forskjell bredde/høyde)`,lim:'– bildet er trolig skjevt eller ikke rettet opp'});out.lv=1}
   return out}
 function calCheck(){
@@ -1507,7 +1511,7 @@ function autoDetect(){
 
 /* ---------- interaksjon ---------- */
 document.querySelectorAll('input[name=mode]').forEach(r=>r.onchange=()=>{S.mode=r.value;
-  const t={cal:'Klikk to punkter med kjent avstand.',frame:'Klikk de fire hjørnene av ramma (ytterkant av rammelinja), rundt i ring. Dra i et hjørne for å justere.',hole:'Klikk for nytt hull, dra for å flytte, Shift-klikk eller høyreklikk for å slette.',roi:'Dra et rektangel rundt gruppa.',ruler:'Klikk to punkter med kjent avstand. Dra i endepunktene for å justere.',label:'Dra et rektangel rundt merkelappen. Teksten leses og settes inn i «Navn».',pan:'Dra for å flytte bildet. (Ctrl+dra fungerer i alle moduser.)'};msg(t[r.value])});
+  const t={cal:'Klikk to punkter med kjent avstand.',frame:'Klikk de fire hjørnene av ramma (ytterkant av rammelinja), rundt i ring. Dra i et hjørne for å justere.',hole:'Kort klikk setter nytt hull. Trykk og dra på tomt sted flytter bildet, dra i et hull flytter hullet. Shift-klikk eller høyreklikk sletter.',roi:'Dra et rektangel rundt gruppa.',ruler:'Klikk to punkter med kjent avstand. Dra i endepunktene for å justere.',label:'Dra et rektangel rundt merkelappen. Teksten leses og settes inn i «Navn».',pan:'Dra for å flytte bildet. (Ctrl+dra fungerer i alle moduser.)'};msg(t[r.value])});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{e.preventDefault();const dy=e.deltaMode===1?e.deltaY*16:e.deltaY;zoomAt(e.offsetX,e.offsetY,Math.exp(-Math.max(-120,Math.min(120,dy))*0.0012))},{passive:false});
 function hitHole(p){const r=Math.max(holeR(),9/S.view.k);let bi=-1,bd=1e9;S.holes.forEach((h,i)=>{const d=Math.hypot(h.x-p.x,h.y-p.y);if(d<r&&d<bd){bd=d;bi=i}});return bi}
@@ -1528,11 +1532,14 @@ function mouseDown(e){
     const i=hitHole(p);
     if(e.button===2||e.shiftKey){if(i>=0){S.holes.splice(i,1);update()}}
     else if(i>=0){S.drag={t:'hole',i};S.sel=i;renderRes();draw()}
-    else{S.holes.push(p);S.sel=S.holes.length-1;update()}
+    else if(e.imm||e.pointerType==='touch'){S.holes.push(p);S.sel=S.holes.length-1;update()}
+    else{S.drag={t:'pend',sx:e.offsetX,sy:e.offsetY,ox:S.view.ox,oy:S.view.oy,p,moved:false}} // kort klikk = nytt hull (ved slipp), dra = flytt bildet
   }
 }
 function mouseMove(e){
   const d=S.drag;if(!d)return;
+  if(d.t==='pend'){if(!d.moved&&Math.hypot(e.offsetX-d.sx,e.offsetY-d.sy)>4){d.moved=true;cv.style.cursor='grabbing'}
+    if(d.moved){S.view.ox=d.ox+e.offsetX-d.sx;S.view.oy=d.oy+e.offsetY-d.sy;draw()}return}
   if(d.t==='pan'){S.view.ox=d.ox+e.offsetX-d.sx;S.view.oy=d.oy+e.offsetY-d.sy;draw()}
   else if(d.t==='roi'){S.roi.b=toImg(e);draw()}
   else if(d.t==='lab'){S.lab.b=toImg(e);draw()}
@@ -1540,7 +1547,8 @@ function mouseMove(e){
   else if(d.t==='quad'){S.quad[d.i]=toImg(e);draw()}
   else if(d.t==='hole'){const p=toImg(e);S.holes[d.i]=p;renderRes();draw()}
 }
-function mouseUp(){if(S.drag&&S.drag.t==='lab'){const q=normRect(S.lab);S.drag=null;if(q.x1-q.x0<10||q.y1-q.y0<10){S.lab=null;draw()}else{draw();readLabel()}return}
+function mouseUp(){if(S.drag&&S.drag.t==='pend'){const d=S.drag;S.drag=null;cv.style.cursor='';if(!d.moved){S.holes.push(d.p);S.sel=S.holes.length-1;update()}else draw();return}
+  if(S.drag&&S.drag.t==='lab'){const q=normRect(S.lab);S.drag=null;if(q.x1-q.x0<10||q.y1-q.y0<10){S.lab=null;draw()}else{draw();readLabel()}return}
   if(S.drag&&S.drag.t==='roi'){const q=normRect(S.roi);if(q.x1-q.x0<4||q.y1-q.y0<4)S.roi=null;else if(S.scale){S.drag=null;draw();document.querySelector('input[name=mode][value=hole]').click();autoDetect();return}}S.drag=null;draw()}
 /* ---------- berøring (mobil/iPad): ett fingerrykk = punkt, dra = flytt kartet, to fingre = zoom, lupe over fingeren ---------- */
 const TCH=new Map();let TS=null,PINCH=null,LP=null;
@@ -1592,7 +1600,7 @@ function touchUp(e){
   const ts=TS;TS=null;if(!ts||ts.id!==e.pointerId){S.drag=null;return}
   if(ts.rect){mouseUp();return}
   if(ts.hit){S.drag=null;if(ts.moved)update();return}
-  if(!ts.moved){S.drag=null;mouseDown({pointerId:e.pointerId,button:0,shiftKey:false,ctrlKey:false,offsetX:ts.x0,offsetY:ts.y0});S.drag=null;return} // rykk = sett punkt
+  if(!ts.moved){S.drag=null;mouseDown({pointerId:e.pointerId,button:0,shiftKey:false,ctrlKey:false,imm:true,offsetX:ts.x0,offsetY:ts.y0});S.drag=null;return} // rykk = sett punkt
   S.drag=null;draw()}
 cv.addEventListener('pointerdown',e=>e.pointerType==='touch'?touchDown(e):mouseDown(e));
 cv.addEventListener('pointermove',e=>e.pointerType==='touch'?touchMove(e):mouseMove(e));
@@ -1668,7 +1676,7 @@ async function saveMeasured(){
       const put=async(f,b)=>{const h=await sub.getFileHandle(f,{create:true}),w=await h.createWritable();await w.write(b);await w.close()};
       await put('maalt.png',ann);
       await put('bilde.png',await toBlob(S.img));
-      await put('data.json',JSON.stringify({program:'Nidaros CTC v2.59',navn:name,tidspunkt:new Date().toISOString(),avstand_m:+$('dist').value,kulediameter_mm:+$('dia').value,skala_mm_per_piksel:S.scale,
+      await put('data.json',JSON.stringify({program:'Nidaros CTC v2.60',navn:name,tidspunkt:new Date().toISOString(),avstand_m:+$('dist').value,kulediameter_mm:+$('dia').value,skala_mm_per_piksel:S.scale,
         ctc_mm:r&&r.g?r.g.ctc:null,straff_antall:r?r.pen:null,straff_mm:r?r.penMm:null,resultat_mm:r&&r.g?r.official:null,skudd_utenfor_ramma_manuelt:r?r.miss:0,
         hull_piksler:S.holes.map(h=>({x:+h.x.toFixed(1),y:+h.y.toFixed(1)}))},null,2));
       msg(`Lagret i «${dirHandle.name}/${fn}» (maalt.png, bilde.png, data.json).`);return true;
