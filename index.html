@@ -1,0 +1,1740 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nidaros CTC v2.45</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.4 system-ui,Segoe UI,sans-serif;color:#1c1f24;background:#eef0f3;height:100vh;display:flex;flex-direction:column}
+header{background:#1f2d3d;color:#fff;padding:8px 14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header h1{font-size:16px;margin:0;font-weight:600}
+main{flex:1;display:flex;min-height:0}
+#stage{flex:1;position:relative;min-width:0;background:#222}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#split{width:7px;cursor:col-resize;background:#cfd4da;flex:none}#split:hover,#split.on{background:#1f5fbf}
+#side{width:min(960px,62vw);flex:none;max-width:80vw;column-width:400px;column-gap:16px;overflow:auto;background:#fff;border-left:1px solid #cfd4da;padding:10px 12px}
+@media(max-width:900px){main{flex-direction:column}#side{width:100%!important;max-width:none;height:46%;border-left:0;border-top:1px solid #cfd4da}#split{display:none}}
+fieldset{break-inside:avoid;border:1px solid #d5dae0;border-radius:6px;margin:0 0 10px;padding:8px 10px}
+legend{font-weight:600;padding:0 4px;font-size:13px}
+label{display:inline-flex;align-items:center;gap:5px;margin:2px 8px 2px 0}
+input[type=number],input[type=text],select{padding:3px 5px;border:1px solid #b9c0c8;border-radius:4px;font:inherit}
+input[type=number]{width:78px}
+button{padding:4px 9px;border:1px solid #8b96a3;background:#f4f6f8;border-radius:4px;font:inherit;cursor:pointer}
+button:hover{background:#e6ebf0}
+button.pri{background:#1f5fbf;color:#fff;border-color:#1f5fbf}
+.modes label{border:1px solid #b9c0c8;border-radius:4px;padding:3px 8px;background:#f4f6f8;cursor:pointer;margin:2px 4px 2px 0}
+.modes input{display:none}
+.modes label:has(input:checked){background:#1f5fbf;color:#fff;border-color:#1f5fbf}
+#msg{font-size:12.5px;color:#6a4b00;background:#fff6dd;border:1px solid #ecd9a0;border-radius:4px;padding:5px 7px;margin-bottom:8px;min-height:2.3em}
+table.res{border-collapse:collapse;width:100%}
+table.res td{padding:2px 4px;border-bottom:1px solid #eceff2}
+table.res td:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums}
+table.res tr.big td{font-weight:700;font-size:15px;background:#eef5ff}
+.warn{color:#a33}
+.calb{margin:4px 0;padding:4px 7px;border-radius:5px;font-size:12.5px;border:1px solid}
+.calb.g{background:#e8f6ec;border-color:#7cc58f;color:#14602b}.calb.y{background:#fff6dc;border-color:#e3b94a;color:#7a5600}.calb.r{background:#fde8e6;border-color:#e08a82;color:#a32217}
+.rbtn button.on{background:#1b64d8;color:#fff}
+.vfs small.h{color:#667}.vfs label{display:block;margin:2px 0}
+table.rows{border-collapse:collapse;font-size:12px;width:100%}
+table.rows th,table.rows td{border:1px solid #d5dae0;padding:2px 4px;text-align:right}
+table.rows th{background:#f1f3f5}
+small{color:#5d6773}
+#sidetoggle,#camlbl,#pickl{display:none}
+@media(pointer:coarse),(max-width:900px){
+ header{flex-wrap:wrap;row-gap:4px}header h1 small{display:none}
+ header button{min-height:36px;padding:4px 10px}
+ #file{display:none}
+ #camlbl,#pickl{min-height:36px;padding:4px 10px}
+ #pickl{display:inline-flex;align-items:center;background:#f4f6f8;color:#1c1f24;border:1px solid #8b96a3;border-radius:4px;margin:0}
+ #side{column-width:auto;column-count:auto}
+}
+#loupe{position:absolute;top:6px;right:6px;width:140px;height:140px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px #000a;display:none;pointer-events:none;z-index:5}
+canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+@media(pointer:coarse),(max-width:900px){
+ body{font-size:15px}
+ button,.modes label{min-height:42px;padding:6px 12px}
+ input[type=number],input[type=text],select{font-size:16px;min-height:38px}
+ label{margin:4px 10px 4px 0}
+ header{padding:6px 8px;gap:8px}header h1{font-size:15px}
+ #sidetoggle,#camlbl{display:inline-flex;align-items:center;justify-content:center}
+ #camlbl{background:#1f5fbf;color:#fff;border-radius:4px;padding:6px 12px;min-height:42px;margin:0}
+ #camlbl input{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1 title="Gruppemåler for NBSK-stevner på Jonsvatnet">Nidaros CTC <small style="font-weight:400;opacity:.95">v2.45</small></h1>
+  <input type="file" id="file" accept="image/*,.heic,.heif,.tif,.tiff">
+  <label id="pickl" for="file">📁 Velg bilde</label>
+  <label id="camlbl">📷 Ta bilde<input type="file" id="filecam" accept="image/*" capture="environment"></label>
+  <button id="sidetoggle" title="Større kart / større meny">⇅ Meny</button>
+  <button id="rotL" title="Roter 90° mot klokka">⟲</button>
+  <button id="rotR" title="Roter 90° med klokka">⟳</button>
+  <button id="langbtn" title="Switch to English">EN</button>
+  <button id="zin">+</button><button id="zout">−</button><button id="zfit">Tilpass</button>
+</header>
+<main>
+  <div id="stage"><canvas id="cv"></canvas></div>
+  <div id="split" title="Dra for å endre bredden på menyen"></div>
+  <div id="side">
+    <div id="msg">Åpne et bilde av skiven (skanning eller mobilfoto tatt rett ovenfra).</div>
+
+    <fieldset id="stepsfs"><legend>Automatiske steg</legend><div id="steps"><small>Åpne et bilde – ramme, merkelapp, retting og skala gjøres automatisk.</small></div></fieldset>
+    <fieldset class="modes"><legend>Verktøy</legend>
+      <label><input type="radio" name="mode" value="frame" checked>Ramme</label>
+      <label><input type="radio" name="mode" value="cal">Kalibrer</label>
+      <label><input type="radio" name="mode" value="hole">Hull</label>
+      <label><input type="radio" name="mode" value="roi">Søkeområde</label>
+      <label><input type="radio" name="mode" value="ruler" title="Mål avstand mellom to punkter for å teste kalibreringen">Linjal</label>
+      <label><input type="radio" name="mode" value="label" title="Dra et rektangel rundt merkelappen for å lese skytternummer, klasse og match">Merkelapp</label>
+      <label><input type="radio" name="mode" value="pan">Panorer</label>
+      <div><small>Hjul = zoom, midtknapp = panorer. Hull-verktøy: klikk = nytt hull, dra = flytt, Shift-klikk eller høyreklikk = slett.</small></div>
+    </fieldset>
+    <fieldset><legend>Hull: finn ytterhullene</legend>
+      <div><small>Dra et søkeområde rundt hele gruppa (verktøyet «Søkeområde»), og trykk Finn ytterhull. Appen finner de to hullene lengst fra hverandre. Juster ved å dra i dem.</small></div>
+      <label>Mørkhetsgrense <input type="range" id="thr" min="0" max="200" value="0"><span id="thrv">auto</span></label>
+      <div><button class="pri" id="auto">Finn ytterhull</button> <button id="lasthole" title="Hurtigtast: Backspace eller Ctrl+Z">Fjern siste hull</button> <button id="clrholes">Fjern alle hull</button> <button id="clrroi">Fjern søkeområde</button></div>
+      <label title="Når alle fem skudd ligger i ett hull (f.eks. rekordskive). Sett to hullringer slik at de akkurat dekker hullets ytterkanter – ytterkant til ytterkant minus kaliber gir CTC. Ett enkelt hull gir 0."><input type="checkbox" id="onehole"> Alle skudd i ett hull (mål ytterkant, trekk fra kaliber)</label>
+    </fieldset>
+    <details id="vaids" class="vfs"><summary style="cursor:pointer;font-weight:600;margin:4px 0 8px">Måle­hjelp: markør og bildefilter (kun visning)</summary>
+    <fieldset><legend>Markørring</legend>
+      <div class="rbtn"><small>Ringstørrelse (påvirker ikke tallet):</small><br>
+        <button data-rm="6.17">6,17</button> <button data-rm="6">6,0</button> <button data-rm="5">5,0</button> <button data-rm="6.3">6,3</button> <small>mm</small></div>
+      <label>Stil <select id="v_style"><option value="ring">Ring + lite kors</option><option value="ringkors">Ring + stort kors</option><option value="kors">Bare kors (ingen ring)</option></select></label>
+      <label>Farge <select id="v_col"><option value="auto">Auto (gul / rød utenfor)</option><option value="#ffffff">Hvit</option><option value="#000000">Svart</option><option value="#00e5ff">Cyan</option><option value="#ff2bd6">Magenta</option><option value="#00e676">Grønn</option><option value="#ff9d00">Oransje</option></select></label>
+      <label>Tykkelse <input type="range" id="v_th" min="0.5" max="6" step="0.5" value="1.5"> <span id="v_thv">1,5</span> px</label>
+      <label>Synlighet <input type="range" id="v_op" min="20" max="100" step="5" value="100"> <span id="v_opv">100</span> %</label>
+      <label>Ekstra referansering <select id="v_ref"><option value="0">Ingen</option><option value="5">5,0 mm</option><option value="6">6,0 mm</option><option value="6.17">6,17 mm</option><option value="6.3">6,3 mm</option></select></label>
+      <div><small class="h">Tips: tynn ring og 5,0 mm referansering viser hullkanten tydelig. Markør + referansering sammen viser om hullet er mindre enn kula.</small></div>
+    </fieldset>
+    <fieldset><legend>Bildefilter</legend>
+      <div><small class="h">Kun på skjermen. Påvirker ikke hullforslag, måling eller lagret bilde.</small></div>
+      <label>Kanal <select id="f_ch"><option value="farge">Farge</option><option value="gra">Gråtone</option><option value="r">Rød</option><option value="g">Grønn</option><option value="b">Blå</option><option value="gul">Gul bakgrunn borte</option></select></label>
+      <label>Lysstyrke <input type="range" id="f_bri" min="-100" max="100" step="2" value="0"> <span id="f_briv">0</span></label>
+      <label>Kontrast <input type="range" id="f_con" min="50" max="400" step="10" value="100"> <span id="f_conv">100</span> %</label>
+      <label>Gamma <input type="range" id="f_gam" min="0.4" max="3" step="0.05" value="1"> <span id="f_gamv">1,00</span></label>
+      <label>Terskel (svart/hvitt) <input type="range" id="f_thr" min="0" max="254" step="1" value="0"> <span id="f_thrv">av</span></label>
+      <label><input type="checkbox" id="f_inv"> Inverter</label>
+      <div><button id="f_reset">Nullstill filter</button> <span id="f_busy"></span></div>
+    </fieldset>
+    <div><small class="h">Piltaster flytter valgt hull 0,05 mm (Shift 0,5 mm, Ctrl 0,01 mm). [ og ] velger forrige/neste hull, Esc fjerner valget.</small></div>
+    </details>
+    <fieldset><legend>Resultat</legend>
+      <div id="res"><small>Ingen hull ennå.</small></div>
+      <div id="calbadge"></div>
+      <label>Navn <input type="text" id="rname" style="width:170px" placeholder="f.eks. Ladning A skive 1"></label>
+      <button id="addrow" class="pri">Legg i tabell</button>
+      <div><small id="labinfo">Merkelapp: velg verktøyet «Merkelapp» og dra rundt lappen.</small></div>
+      <div style="margin-top:6px"><button id="savedir">Velg lagringsmappe…</button> <button id="savemeas" class="pri">Lagre målt bilde</button>
+        <label title="Lagrer målt bilde (med hullringer og CTC-tekst) automatisk når du trykker Legg i tabell."><input type="checkbox" id="autosave" checked> automatisk ved «Legg i tabell»</label>
+        <label title="Etter «Legg i tabell» tømmes bilde, hull og navn, så du ikke måler samme skive to ganger."><input type="checkbox" id="cleardone" checked> tøm bildet etter «Legg i tabell»</label>
+        <div id="dirinfo"><small>Ingen mappe valgt – bildet lastes da ned til nedlastingsmappen.</small></div></div>
+    </fieldset>
+    <fieldset><legend>Tabell</legend>
+      <div style="overflow:auto"><table class="rows" id="rows"></table></div>
+      <div style="margin-top:6px"><button id="csv">Last ned CSV</button> <button id="clrrows">Tøm tabell</button></div>
+    </fieldset>
+    <fieldset><legend>Oppsett</legend>
+      <label title="Rammens mål er litt ulike. Norsk: 91×122 mm (100 m), 178×178 mm (200 m). Svensk: 90×121,3 mm (100 m), 178×178 mm (200 m). Ytterkant til ytterkant.">Skivetype <select id="stype"><option value="norsk" selected>Norsk</option><option value="svensk">Svensk</option></select></label>
+      <label>Avstand
+        <select id="dist"><option value="100">100 m</option><option value="200" selected>200 m</option><option value="300">300 m</option><option value="500">500 m</option></select></label>
+      <label>Kulediameter (mm) <input type="number" id="dia" value="6.17" step="0.01" min="1"></label>
+      <label title="Bare størrelsen på den gule ringen på skjermen og i lagret bilde. Påvirker ikke målingen. Mindre ring gjør det lettere å se kanten rundt hullet."><b>Markørring</b> (mm) <input type="number" id="ringmm" value="6.17" step="0.1" min="1" max="12" style="width:64px"></label>
+      <label title="Normalt 5. Færre enn 5 gir 1 MOA straff for hvert manglende. Bruk enten dette feltet eller «Skudd utenfor ramma», ikke begge for samme skudd."><b>Antall tellende skudd</b> <input type="number" id="n" value="5" min="1" max="5" style="width:56px"></label>
+      <label title="Skudd som traff utenfor ramma (skivebom) og derfor ikke er på bildet. Hvert gir 1 MOA straff. Skriv dem inn for hånd."><b>Skudd utenfor ramma</b> (skivebom) <input type="number" id="miss" value="0" min="0" max="20" style="width:56px"></label>
+    </fieldset>
+    <details id="ovr"><summary style="cursor:pointer;font-weight:600;margin:4px 0 8px">Overstyr automatikk (ramme, kalibrering, linjal, skanner)</summary>
+    <fieldset><legend>Ramme og oppretting</legend>
+      <div><small>Klikk de fire hjørnene av ramma (ytterkant av rammelinja) rundt i ring, start hvor som helst. Dra i et hjørne for å justere. Bildet rettes opp så skiven får riktig form, og ramma brukes til straff.</small></div>
+      <label>Ramme B × H (mm) <input type="number" id="fw" value="176.8" step="0.1" style="width:66px"> × <input type="number" id="fh" value="176.8" step="0.1" style="width:66px"></label>
+      <div><small>Bare forholdet mellom bredde og høyde brukes. Skalaen setter du i steg 2.</small></div>
+      <div style="margin-top:4px"><button id="autorect" class="pri">Finn ramma automatisk</button> <button id="rect" disabled>Rett opp bilde</button> <button id="rectclr">Nullstill hjørner</button> <button id="rectundo" disabled>Angre oppretting</button></div>
+    </fieldset>
+    <fieldset><legend>Kalibrering</legend>
+      <div><small>Klikk to punkter med kjent avstand (f.eks. linjalen, eller to motsatte sider av en ring, midt på linja).</small></div>
+      <label>Referanse <select id="ref"></select></label>
+      <label>Avstand (mm) <input type="number" id="calmm" value="100" step="0.01"></label>
+      <button id="calclr">Nullstill</button>
+      <label title="Etter oppretting regnes skalaen ut fra rammens mål som ble husket første gang du kalibrerte et rettet bilde (per avstand)."><input type="checkbox" id="useframe" checked> Bruk husket rammemål til skala etter oppretting</label>
+            <div id="calinfo"><small>Ikke kalibrert.</small></div>
+      <div id="autocal"></div>
+      <div><button id="autocalbtn" title="Finner den svarte firkanten på skiva og regner skala ut fra kjent størrelse (1 tomme på 100 m, 2 tommer på 200 m)">Auto-kalibrer fra firkanten</button>
+        <label title="Utvendig sidelengde på den svarte firkanten. Tomt = 24,4 mm (norsk 100 m), 25,4 mm (svensk 100 m) / 50,8 mm (200 m)."><small>Firkant mm</small> <input type="number" id="sqmm" step="0.01" placeholder="auto" style="width:64px"></label></div>
+      <div id="frameinfo"><small></small></div>
+    </fieldset>
+    <fieldset><legend>Linjal – test kalibreringen</legend>
+      <div><small>Velg verktøyet «Linjal» og klikk to punkter med kjent avstand (f.eks. to streker på en linjal eller sidene på firkanten). Skriv inn den kjente avstanden for å se avviket.</small></div>
+      <label>Kjent avstand (mm) <input type="number" id="rulermm" value="" step="0.01" style="width:80px" placeholder="valgfritt"></label> <button id="rulerclr">Nullstill</button>
+      <div id="rulerinfo"><small>Ingen måling ennå.</small></div>
+    </fieldset>
+    <fieldset><legend>Skanner</legend>
+      <div><small>Skann til en fast mappe (skannerprogrammet eller Windows Skann). Følg mappa, så åpnes hvert nytt bilde av seg selv.</small></div>
+      <div style="margin:4px 0"><button id="watchdir" class="pri">Følg skannermappe…</button> <button id="watchnew" title="Velg en annen mappe">Bytt mappe</button> <span id="watchinfo"><small>Ikke i gang.</small></span></div>
+      <div><label title="Fra skannerens oppløsning: 1 piksel = 25,4/dpi mm. Brukes for bilder som ikke er rettet opp. Sjekk én gang mot en linjal."><input type="checkbox" id="usedpi"> Bruk skannerens oppløsning</label> <input type="number" id="dpi" value="600" min="50" max="4800" step="1" style="width:64px"> dpi</div>
+    </fieldset>
+    </details>
+    <fieldset><legend>Regler som brukes</legend>
+      <small>NBSF Vedtekter 2016 §3.6.13–3.6.17: Gruppestørrelse er største <b>senter-til-senter</b>-avstand mellom ytterhullene (ytterkant til ytterkant minus kaliber). Kun hull innenfor eller tangerende rammen telles. 1 MOA tillegg per hull utenfor rammen og per manglende skudd: 29,09 mm (100 m), 58,18 mm (200 m), 87,27 mm (300 m), 145,45 mm (500 m).</small>
+    </fieldset>
+    <details id="about"><summary style="cursor:pointer;font-weight:600;margin:8px 0 6px">Om Nidaros CTC</summary>
+    <fieldset class="vfs"><legend>Nidaros CTC v2.45</legend>
+      <div><b>Gruppemåler for NBSK-stevner på Jonsvatnet.</b> Måler gruppestørrelse (senter-til-senter) fra skann eller foto av skiver.</div>
+      <div style="margin-top:6px">© 2026 C. Lauvrud · <a href="mailto:lauvrud@gmail.com">lauvrud@gmail.com</a></div>
+      <div style="margin-top:6px"><b>Lisens:</b> <a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noopener">PolyForm Noncommercial 1.0.0</a>. Gratis for privat bruk og for ideelle foreninger (skytterlag, trening, stevner uten fortjeneste). <b>All kommersiell bruk, videresalg eller bruk i kommersielle produkter krever skriftlig tillatelse.</b> Programmet leveres uten garanti; resultatet er et hjelpemiddel, og måleansvarlig står for den endelige bedømmingen.</div>
+      <div style="margin-top:6px"><small class="h">Tredjepartskomponenter (lastes fra internett ved behov): Tesseract.js (Apache-2.0) til lesing av merkelapp, heic2any (MIT) til HEIC-bilder.</small></div>
+      <details style="margin-top:6px"><summary style="cursor:pointer"><small>Full lisenstekst (engelsk)</small></summary><pre style="white-space:pre-wrap;font-size:11px;max-height:260px;overflow:auto;background:#f6f8fa;padding:6px;border:1px solid #d0d7de">Required Notice: Copyright 2026 C. Lauvrud (lauvrud@gmail.com)
+
+# PolyForm Noncommercial License 1.0.0
+
+&lt;https://polyformproject.org/licenses/noncommercial/1.0.0&gt;
+
+## Acceptance
+
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor&#x27;s copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
+
+## Distribution License
+
+The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
+
+&gt; Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
+
+## Patent License
+
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
+
+## Fair Use
+
+You may have &quot;fair use&quot; rights for the software under the law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.
+</pre></details>
+    </fieldset></details>
+  </div>
+</main>
+<script>
+/* ---------- språk / language (NO ⇄ EN) ----------
+   Norsk er kildespråket. Engelsk lages ved visning: tekstnoder og attributter oversettes via ordlisten under.
+   Tall regnes alltid med komma internt; på engelsk vises de med punktum. */
+const I18N=(()=>{
+  let LANG='no';try{if(localStorage.getItem('brgm.lang')==='en')LANG='en'}catch(e){}
+  const X={ // hele tekstnoder (eksakt, uten omkringliggende mellomrom)
+    'Ramme':'Frame','Kalibrer':'Calibrate','Hull':'Hole','Søkeområde':'Search area','Linjal':'Ruler','Merkelapp':'Label','Panorer':'Pan',
+    'Markørring':'Marker ring','Hvit':'White','Svart':'Black','Grønn':'Green','Oransje':'Orange','Ingen':'None',
+    'Farge':'Color','Gråtone':'Grayscale','Rød':'Red','Blå':'Blue','av':'off','Resultat':'Result','Tabell':'Table','Oppsett':'Setup',
+    'Navn':'Name','Straff':'Penalty','Avstand':'Distance','Norsk':'Norwegian','Svensk':'Swedish','Kalibrering':'Calibration',
+    'Nullstill':'Reset','Skanner':'Scanner','Verktøy':'Tools','Bildefilter':'Image filter','Tilpass':'Fit','Egendefinert':'Custom',
+    'Senter-til-senter':'Center-to-center','senter-til-senter':'center-to-center','Neste:':'Next:','Stoppet.':'Stopped.',
+    'Ikke kalibrert.':'Not calibrated.','Ingen hull ennå.':'No holes yet.','Ingen måling ennå.':'No measurement yet.','Ikke i gang.':'Not running.',
+    'Klikk to punkter.':'Click two points.','Skala':'Scale','Kalibrer skalaen først.':'Calibrate the scale first.','Tøm tabell':'Clear table','Last ned CSV':'Download CSV'
+  };
+  const D=[ // [tekst eller regex, erstatning] – brukes i rekkefølge, lange setninger først
+    // ---------- faste tekster (HTML) ----------
+    ['Gruppemåler for NBSK-stevner på Jonsvatnet','Group measuring tool for NBSK matches at Jonsvatnet'],
+    ['📁 Velg bilde','📁 Choose image'],['📷 Ta bilde','📷 Take photo'],['⇅ Meny','⇅ Menu'],
+    ['Større kart / større meny','Larger image / larger menu'],['Roter 90° mot klokka','Rotate 90° counter-clockwise'],['Roter 90° med klokka','Rotate 90° clockwise'],
+    ['Dra for å endre bredden på menyen','Drag to resize the menu'],
+    ['Åpne et bilde av skiven (skanning eller mobilfoto tatt rett ovenfra).','Open an image of the target (a scan or a phone photo taken straight from above).'],
+    ['Automatiske steg','Automatic steps'],
+    ['Åpne et bilde – ramme, merkelapp, retting og skala gjøres automatisk.','Open an image – frame, label, straightening and scale are handled automatically.'],
+    ['Mål avstand mellom to punkter for å teste kalibreringen','Measure the distance between two points to test the calibration'],
+    ['Dra et rektangel rundt merkelappen for å lese skytternummer, klasse og match','Drag a rectangle around the label to read shooter number, class and match'],
+    ['Hjul = zoom, midtknapp = panorer. Hull-verktøy: klikk = nytt hull, dra = flytt, Shift-klikk eller høyreklikk = slett.','Wheel = zoom, middle button = pan. Hole tool: click = new hole, drag = move, Shift-click or right-click = delete.'],
+    ['Hull: finn ytterhullene','Holes: find the outer holes'],
+    ['Dra et søkeområde rundt hele gruppa (verktøyet «Søkeområde»), og trykk Finn ytterhull. Appen finner de to hullene lengst fra hverandre. Juster ved å dra i dem.','Drag a search area around the whole group (the “Search area” tool) and press Find outer holes. The app finds the two holes farthest apart. Adjust them by dragging.'],
+    ['Mørkhetsgrense','Darkness threshold'],
+    ['Finn ytterhull','Find outer holes'],['Fjern siste hull','Remove last hole'],['Fjern alle hull','Remove all holes'],['Fjern søkeområde','Remove search area'],
+    ['Hurtigtast: Backspace eller Ctrl+Z','Shortcut: Backspace or Ctrl+Z'],
+    ['Når alle fem skudd ligger i ett hull (f.eks. rekordskive). Sett to hullringer slik at de akkurat dekker hullets ytterkanter – ytterkant til ytterkant minus kaliber gir CTC. Ett enkelt hull gir 0.','When all five shots are in one hole (e.g. a record target). Place two hole rings so that they just cover the outer edges of the hole – outer edge to outer edge minus caliber gives the CTC. A single hole gives 0.'],
+    ['Alle skudd i ett hull (mål ytterkant, trekk fra kaliber)','All shots in one hole (measure the outer edge, subtract caliber)'],
+    ['Målehjelp: markør og bildefilter (kun visning)','Measuring aids: marker and image filter (display only)'],
+    ['Ringstørrelse (påvirker ikke tallet):','Ring size (does not affect the number):'],
+    ['Ring + lite kors','Ring + small cross'],['Ring + stort kors','Ring + large cross'],['Bare kors (ingen ring)','Cross only (no ring)'],
+    ['Auto (gul / rød utenfor)','Auto (yellow / red outside)'],['Ekstra referansering','Extra reference ring'],['Tykkelse','Thickness'],['Synlighet','Opacity'],
+    [/\bStil\b/g,'Style'],
+    ['Tips: tynn ring og 5,0 mm referansering viser hullkanten tydelig. Markør + referansering sammen viser om hullet er mindre enn kula.','Tip: a thin ring and a 5.0 mm reference ring show the hole edge clearly. Marker and reference ring together show whether the hole is smaller than the bullet.'],
+    ['Kun på skjermen. Påvirker ikke hullforslag, måling eller lagret bilde.','Screen only. Does not affect hole detection, measurement or the saved image.'],
+    ['Gul bakgrunn borte','Yellow background removed'],['Kanal','Channel'],['Lysstyrke','Brightness'],['Kontrast','Contrast'],['Terskel (svart/hvitt)','Threshold (black/white)'],
+    ['Inverter','Invert'],['Nullstill filter','Reset filter'],
+    ['Piltaster flytter valgt hull 0,05 mm (Shift 0,5 mm, Ctrl 0,01 mm). [ og ] velger forrige/neste hull, Esc fjerner valget.','Arrow keys move the selected hole 0.05 mm (Shift 0.5 mm, Ctrl 0.01 mm). [ and ] select the previous/next hole, Esc clears the selection.'],
+    ['f.eks. Ladning A skive 1','e.g. Load A target 1'],['Legg i tabell','Add to table'],
+    ['Merkelapp: velg verktøyet «Merkelapp» og dra rundt lappen.','Label: choose the “Label” tool and drag around the label.'],
+    ['Velg lagringsmappe…','Choose save folder…'],['Lagre målt bilde','Save measured image'],
+    ['Lagrer målt bilde (med hullringer og CTC-tekst) automatisk når du trykker Legg i tabell.','Saves the measured image (with hole rings and CTC text) automatically when you press Add to table.'],
+    ['automatisk ved «Legg i tabell»','automatic on “Add to table”'],
+    ['Etter «Legg i tabell» tømmes bilde, hull og navn, så du ikke måler samme skive to ganger.','After “Add to table” the image, holes and name are cleared, so that you do not measure the same target twice.'],
+    ['tøm bildet etter «Legg i tabell»','clear the image after “Add to table”'],
+    ['Ingen mappe valgt – bildet lastes da ned til nedlastingsmappen.','No folder chosen – the image is then downloaded to the downloads folder.'],
+    ['Tøm tabell','Clear table'],
+    ['Rammens mål er litt ulike. Norsk: 91×122 mm (100 m), 178×178 mm (200 m). Svensk: 90×121,3 mm (100 m), 178×178 mm (200 m). Ytterkant til ytterkant.','The frame dimensions differ slightly. Norwegian: 91×122 mm (100 m), 178×178 mm (200 m). Swedish: 90×121.3 mm (100 m), 178×178 mm (200 m). Outer edge to outer edge.'],
+    ['Skivetype','Target type'],['Kulediameter (mm)','Bullet diameter (mm)'],
+    ['Bare størrelsen på den gule ringen på skjermen og i lagret bilde. Påvirker ikke målingen. Mindre ring gjør det lettere å se kanten rundt hullet.','Only the size of the yellow ring on screen and in the saved image. Does not affect the measurement. A smaller ring makes it easier to see the edge around the hole.'],
+    ['Normalt 5. Færre enn 5 gir 1 MOA straff for hvert manglende. Bruk enten dette feltet eller «Skudd utenfor ramma», ikke begge for samme skudd.','Normally 5. Fewer than 5 gives a 1 MOA penalty for each missing shot. Use either this field or “Shots outside the frame”, not both for the same shot.'],
+    ['Antall tellende skudd','Number of counting shots'],['Skudd utenfor ramma','Shots outside the frame'],['(skivebom)','(missed the target)'],
+    ['Skudd som traff utenfor ramma (skivebom) og derfor ikke er på bildet. Hvert gir 1 MOA straff. Skriv dem inn for hånd.','Shots that hit outside the frame (missed the target) and are therefore not in the image. Each gives a 1 MOA penalty. Enter them by hand.'],
+    ['Overstyr automatikk (ramme, kalibrering, linjal, skanner)','Override automation (frame, calibration, ruler, scanner)'],
+    ['Overstyr automatikk → Kalibrering','Override automation → Calibration'],['Overstyr automatikk','Override automation'],
+    ['Ramme og oppretting','Frame and straightening'],
+    ['Klikk de fire hjørnene av ramma (ytterkant av rammelinja) rundt i ring, start hvor som helst. Dra i et hjørne for å justere. Bildet rettes opp så skiven får riktig form, og ramma brukes til straff.','Click the four corners of the frame (outer edge of the frame line) in a circle, starting anywhere. Drag a corner to adjust. The image is straightened so that the target gets the right shape, and the frame is used for the penalty.'],
+    ['Ramme B × H (mm)','Frame W × H (mm)'],
+    ['Bare forholdet mellom bredde og høyde brukes. Skalaen setter du i steg 2.','Only the ratio between width and height is used. You set the scale in step 2.'],
+    ['Finn ramma automatisk','Find the frame automatically'],['Rett opp bilde','Straighten image'],['Nullstill hjørner','Reset corners'],['Angre oppretting','Undo straightening'],
+    ['Klikk to punkter med kjent avstand (f.eks. linjalen, eller to motsatte sider av en ring, midt på linja).','Click two points a known distance apart (e.g. the ruler, or two opposite sides of a ring, at the middle of the line).'],
+    ['Referanse','Reference'],['Avstand (mm)','Distance (mm)'],
+    ['Etter oppretting regnes skalaen ut fra rammens mål som ble husket første gang du kalibrerte et rettet bilde (per avstand).','After straightening, the scale is computed from the frame dimension remembered the first time you calibrated a straightened image (per distance).'],
+    ['Bruk husket rammemål til skala etter oppretting','Use the remembered frame dimension for the scale after straightening'],
+    ['Finner den svarte firkanten på skiva og regner skala ut fra kjent størrelse (1 tomme på 100 m, 2 tommer på 200 m)','Finds the black square on the target and computes the scale from its known size (1 inch at 100 m, 2 inches at 200 m)'],
+    ['Auto-kalibrer fra firkanten','Auto-calibrate from the square'],
+    ['Utvendig sidelengde på den svarte firkanten. Tomt = 24,4 mm (norsk 100 m), 25,4 mm (svensk 100 m) / 50,8 mm (200 m).','Outer side length of the black square. Empty = 24.4 mm (Norwegian 100 m), 25.4 mm (Swedish 100 m) / 50.8 mm (200 m).'],
+    ['Firkant mm','Square mm'],
+    ['Linjal – test kalibreringen','Ruler – test the calibration'],
+    ['Velg verktøyet «Linjal» og klikk to punkter med kjent avstand (f.eks. to streker på en linjal eller sidene på firkanten). Skriv inn den kjente avstanden for å se avviket.','Choose the “Ruler” tool and click two points a known distance apart (e.g. two marks on a ruler or the sides of the square). Enter the known distance to see the deviation.'],
+    ['Kjent avstand (mm)','Known distance (mm)'],['valgfritt','optional'],
+    ['Skann til en fast mappe (skannerprogrammet eller Windows Skann). Følg mappa, så åpnes hvert nytt bilde av seg selv.','Scan to a fixed folder (the scanner software or Windows Scan). Follow the folder and each new image opens by itself.'],
+    ['Følg skannermappe…','Follow scanner folder…'],['Velg en annen mappe','Choose a different folder'],['Bytt mappe','Change folder'],
+    ['Fra skannerens oppløsning: 1 piksel = 25,4/dpi mm. Brukes for bilder som ikke er rettet opp. Sjekk én gang mot en linjal.','From the scanner resolution: 1 pixel = 25.4/dpi mm. Used for images that are not straightened. Check once against a ruler.'],
+    ['Bruk skannerens oppløsning','Use scanner resolution'],
+    ['Regler som brukes','Rules applied'],
+    ['NBSF Vedtekter 2016 §3.6.13–3.6.17: Gruppestørrelse er største','NBSF Statutes 2016 §3.6.13–3.6.17: Group size is the largest'],
+    ['-avstand mellom ytterhullene (ytterkant til ytterkant minus kaliber). Kun hull innenfor eller tangerende rammen telles. 1 MOA tillegg per hull utenfor rammen og per manglende skudd:',' distance between the outer holes (outer edge to outer edge minus caliber). Only holes inside or touching the frame count. 1 MOA is added per hole outside the frame and per missing shot:'],
+    ['Om Nidaros CTC','About Nidaros CTC'],
+    ['Måler gruppestørrelse (senter-til-senter) fra skann eller foto av skiver.','Measures group size (center-to-center) from scans or photos of targets.'],
+    ['Lisens:','License:'],
+    ['Gratis for privat bruk og for ideelle foreninger (skytterlag, trening, stevner uten fortjeneste).','Free for private use and for non-profit associations (shooting clubs, training, matches run without profit).'],
+    ['All kommersiell bruk, videresalg eller bruk i kommersielle produkter krever skriftlig tillatelse.','All commercial use, resale or use in commercial products requires written permission.'],
+    ['Programmet leveres uten garanti; resultatet er et hjelpemiddel, og måleansvarlig står for den endelige bedømmingen.','The program is provided without warranty; the result is an aid, and the person measuring is responsible for the final judgement.'],
+    ['Tredjepartskomponenter (lastes fra internett ved behov): Tesseract.js (Apache-2.0) til lesing av merkelapp, heic2any (MIT) til HEIC-bilder.','Third-party components (loaded from the internet when needed): Tesseract.js (Apache-2.0) for reading the label, heic2any (MIT) for HEIC images.'],
+    ['Full lisenstekst (engelsk)','Full license text'],
+    // ---------- resultat ----------
+    [/(\d+) skudd utenfor ramma \(straff(?:, (\d+) skivebom lagt inn for hånd)?\)\./,(m,a,b)=>`${a} ${+a===1?'shot':'shots'} outside the frame (penalty${b?`, ${b} missed the target, entered by hand`:''}).`],
+    [/(\d+) av (\d+) skudd funnet – manglende skudd gir straff\./,'$1 of $2 shots found – missing shots give a penalty.'],
+    [/(\d+) hull i ramma, (\d+) forventet\. Ytterskuddene regnes uansett\./,'$1 holes in the frame, $2 expected. The outermost shots count regardless.'],
+    ['⚠ Revet skive eller sammenflytende hull: flekken er uvanlig stor eller helt massiv. Auto kan bomme – kontroller og flytt markørene for hånd. Ligger alle skudd i ett hull, bruk «Alle skudd i ett hull».','⚠ Torn target or merged holes: the spot is unusually large or completely solid. Auto may miss – check and move the markers by hand. If all shots are in one hole, use “All shots in one hole”.'],
+    ['Ramme er ikke satt – utenfor-ramme-straff beregnes ikke.','Frame not set – the outside-the-frame penalty is not calculated.'],
+    ['Trenger minst to hull i ramma.','At least two holes in the frame are needed.'],
+    ['Gruppe (CTC) + straff','Group (CTC) + penalty'],['Gruppe senter-til-senter','Group center-to-center'],
+    [/Straff \((\d+) × 1 MOA\)/,'Penalty ($1 × 1 MOA)'],
+    [/Ytterste hull: nr (\d+) og (\d+) · bredde ([\d,–]+) × høyde ([\d,–]+) mm/,'Outer holes: no. $1 and $2 · width $3 × height $4 mm'],
+    [/Valgt hull nr (\d+) – avstand til /,'Selected hole no. $1 – distance to '],
+    ['Åpne eller slipp et bilde her','Open or drop an image here'],
+    // ---------- feil / filer ----------
+    ['ikke TIFF','not a TIFF'],['ugyldig TIFF','invalid TIFF'],['TIFF med separate fargeplan støttes ikke','TIFF with separate color planes is not supported'],
+    [/TIFF-komprimering (\d+) støttes ikke \(bruk ukomprimert, LZW eller JPEG\)/,'TIFF compression $1 is not supported (use uncompressed, LZW or JPEG)'],
+    [/TIFF-fargemodell (\d+) støttes ikke/,'TIFF color model $1 is not supported'],
+    ['for mange stripe-adresser','too many strip offsets'],['TIFF er avkortet','TIFF is truncated'],[' støttes ikke',' is not supported'],
+    ['Fil: TIFF uten oppløsning (dpi) – kalibrer som vanlig.','File: TIFF without resolution (dpi) – calibrate as usual.'],
+    ['Fil: TIFF ','File: TIFF '],[' → vist ',' → shown at '],['(nedskalert ','(downscaled '],['. Skalaen er den samme.','. The scale is the same.'],[' (full oppløsning).',' (full resolution).'],
+    [' Skala satt fra filens dpi.',' Scale set from the dpi of the file.'],
+    ['Kunne ikke lese TIFF-filen: ','Could not read the TIFF file: '],['. Lagre skanningen som JPG, PNG eller ukomprimert/LZW-TIFF.','. Save the scan as JPG, PNG or uncompressed/LZW TIFF.'],
+    ['Kunne ikke åpne bildet (','Could not open the image ('],['Kunne ikke lese filen (','Could not read the file ('],['Tekstleseren lastet ikke på 30 s.','The text reader did not load within 30 s.'],['Tekstleseren startet ikke på 2 minutter.','The text reader did not start within 2 minutes.'],[' Sjekk nettet (Wi-Fi), åpne siden i nettleseren (ikke i forhåndsvisning i Filer-appen), eller skriv navn for hånd.',' Check the network (Wi-Fi), open the page in the browser (not in the Files app preview), or type the name by hand.'],[/Leser merkelapp … (\d+) %/,'Reading label … $1 %'],['). Ligger bildet i iCloud, må det lastes ned til telefonen først. Prøv ellers «Ta bilde».','). If the image is in iCloud, it must be downloaded to the phone first. Otherwise try “Take photo”.'],['). Bruk JPG eller PNG.','). Use JPG or PNG.'],
+    ['HEIC-bilde: konverterer … (første gang lastes en konverterer fra internett)','HEIC image: converting … (the first time, a converter is loaded from the internet)'],
+    ['Kunne ikke konvertere HEIC (','Could not convert HEIC ('],['). Eksporter som JPG fra telefonen, eller installer «HEIF-bildeutvidelser» fra Microsoft Store.','). Export as JPG from the phone, or install “HEIF Image Extensions” from the Microsoft Store.'],
+    ['Ingen tilgang til internett','No internet access'],
+    ['Steg 1 (valgfritt): klikk de fire hjørnene av ramma, og trykk «Rett opp bilde». Eller gå rett til steg 2: kalibrer.','Step 1 (optional): click the four corners of the frame and press “Straighten image”. Or go straight to step 2: calibrate.'],
+    [/Skala satt fra skannerens oppløsning \(([\d.,]+) dpi\) – ingen retting eller kalibrering trengs\./,'Scale set from the scanner resolution ($1 dpi) – no straightening or calibration needed.'],
+    [/Husket rammebredde for (\d+) m: /,'Remembered frame width for $1 m: '],[' mm (høyde ',' mm (height '],[' mm). Gjelder bilder som rettes opp.',' mm). Applies to images that are straightened.'],
+    ['Ingen husket rammemål for denne avstanden ennå.','No remembered frame dimension for this distance yet.'],
+    ['Fant ikke den svarte firkanten automatisk – kalibrer for hånd.','Could not find the black square automatically – calibrate by hand.'],
+    ['Firkantmåling: ','Square measurement: '],['Firkantmåling mislyktes – ikke brukt','Square measurement failed – not used'],[/Appen fant ikke en ren firkant \(bredde og høyde ble ([\d.,]+)×([\d.,]+) px, forskjell ([\d.,]+) %\)\. Det påvirker ikke målingen: skalaen kommer fra /,'The app did not find a clean square (width and height came out as $1×$2 px, difference $3 %). This does not affect the measurement: the scale comes from '],[/\. Tallet ±([\d.,]+) % er målefeilen til denne firkantmålingen, ikke til resultatet ditt\./,'. The ±$1 % figure is the error of this square measurement, not of your result.'],['Metode: ','Method: '],[' – se kalibreringsstatus',' – see calibration status'],['(grense ±','(limit ±'],[', kritisk ±',', critical ±'],['firkanten ikke brukt (usikker ±','the square not used (uncertain ±'],['Ingen uavhengig kontroll. Kontroller med linjal på en kjent avstand, eller bruk flatbedskanner.','No independent check. Check with a ruler over a known distance, or use a flatbed scanner.'],['Sjekk ramme, firkant og at bildet er rettet opp før du legger i tabell.','Check the frame, the square and that the image is straightened before adding to the table.'],['(god)','(good)'],['(middels)','(medium)'],['(usikker)','(uncertain)'],
+    [/Firkant ([\d.,]+) mm: ([\d.,]+)×([\d.,]+) px ytre, ([\d.,]+)×([\d.,]+) px vindu\. Forskjell x\/y: /,'Square $1 mm: $2×$3 px outer, $4×$5 px window. Difference x/y: '],
+    [' Stor forskjell: bildet er trolig ikke rettet opp, eller firkanten er skjev. Rett opp bildet eller kalibrer for hånd.',' Large difference: the image is probably not straightened, or the square is skewed. Straighten the image or calibrate by hand.'],
+    ['Kontroll mot firkanten: ','Check against the square: '],['Kontroll mot ','Check against '],[' (usikkerhet ±',' (uncertainty ±'],
+    ['skannerens dpi','scanner dpi'],['husket rammemål','remembered frame dimension'],['husket ramme','remembered frame'],
+    ['rammens mål (målt i skanningen)','frame dimension (measured in the scan)'],['rammens mål','frame dimension'],['manuell kalibrering','manual calibration'],
+    ['skannerens oppløsning (','scanner resolution ('],['den svarte firkanten','the black square'],
+    // ---------- kalibrering ----------
+    ['Skala fra skannerens oppløsning: ','Scale from the scanner resolution: '],
+    [' mm/piksel fra firkanten (24,4 mm); rammen avviker ',' mm/pixel from the square (24.4 mm); the frame deviates by '],
+    [' mm/piksel fra husket rammemål.',' mm/pixel from the remembered frame dimension.'],
+    [' mm/piksel fra rammens mål (',' mm/pixel from the frame dimension ('],[' mm, senterlinje). ',' mm, center line). '],
+    [' dpi) fra firkanten, automatisk. ',' dpi) from the square, automatically. '],
+    [' mm/piksel',' mm/pixel'],['Kulehull ≈ ','Bullet hole ≈ '],
+    [' px. Kalibrer på nytt hvis det ikke stemmer.',' px. Recalibrate if it does not match.'],[' px. Firkanten brukes som kontroll.',' px. The square is used as a check.'],
+    [/\bSkala (?=\d)/g,'Scale '],
+    [' – ingen uavhengig kontroll. Kontroller med linjal på en kjent avstand, eller bruk flatbedskanner.',' – no independent check. Check with a ruler over a known distance, or use a flatbed scanner.'],
+    ['Skala fra ','Scale from '],['; kontroll: ','; check: '],['; kontrollen avviker litt: ','; the check deviates slightly: '],[', men kontrollen avviker: ',', but the check deviates: '],
+    ['. Sjekk at ramme/firkant ble funnet riktig.','. Check that the frame/square was found correctly.'],
+    ['. Sjekk ramme, firkant og at bildet er rettet opp før du legger i tabell.','. Check the frame, the square and that the image is straightened before adding to the table.'],
+    ['to av tre kilder stemmer; avviket skyldes trolig trykkfeil på skiven','two of three sources agree; the deviation is probably a printing error on the target'],
+    ['firkantens målusikkerhet ±','measurement uncertainty of the square ±'],
+    [' (norske 100 m-rammer er ofte trykt 2–4 % små, firkanten brukes)',' (Norwegian 100 m frames are often printed 2–4 % small; the square is used)'],['norske 100 m-rammer er ofte trykt 2–4 % små, firkanten brukes','Norwegian 100 m frames are often printed 2–4 % small; the square is used'],
+    ['✓ Kalibrering OK','✓ Calibration OK'],['⚠ Kalibrering: kontroller','⚠ Calibration: check'],['✗ Kalibrering usikker','✗ Calibration uncertain'],
+    ['Kalibreringen er usikker:','The calibration is uncertain:'],['Legge i tabell likevel?','Add to the table anyway?'],
+    // ---------- steg ----------
+    ['Ramme: venter …','Frame: waiting …'],['Ramme funnet automatisk','Frame found automatically'],['Ramme: rettet for hånd','Frame: straightened by hand'],
+    ['Ramme ikke funnet – klikk hjørnene under «Overstyr automatikk»','Frame not found – click the corners under “Override automation”'],
+    ['Merkelapp: venter …','Label: waiting …'],['Merkelapp lest: ','Label read: '],['Merkelapp: ','Label: '],['(skrevet for hånd)','(typed by hand)'],
+    ['Merkelapp ikke lest – skriv navn for hånd','Label not read – type the name by hand'],
+    ['Bildet rettet opp','Image straightened'],['bildet rettet opp','image straightened'],['firkanten','the square'],['Retting hoppet over (skanner)','Straightening skipped (scanner)'],['Bildet er ikke rettet opp','The image is not straightened'],
+    [/ mm\/px fra /g,' mm/px from '],[', firkant-kontroll ',', square check '],['firkanten avviker over 3 %, sjekk ramma','the square deviates by more than 3 %, check the frame'],
+    ['Ikke kalibrert – bruk «Overstyr automatikk → Kalibrering»','Not calibrated – use “Override automation → Calibration”'],
+    [' hull satt – kontroller og dra markørene ved behov',' holes set – check and drag the markers if needed'],
+    ['velg «Søkeområde», dra rundt hele gruppa. Hull finnes automatisk.','choose “Search area”, drag around the whole group. Holes are found automatically.'],
+    ['Neste: kalibrer, deretter søkeområde','Next: calibrate, then search area'],
+    ['merkelapp lest (','label read ('],['merkelapp ikke lest','label not read'],[/\bskala (?=\d)/g,'scale '],['skanner: ingen retting','scanner: no straightening'],
+    ['Automatisk gjennomført: ramme funnet, ','Automatic run complete: frame found, '],['. Kontroller, dra et rektangel rundt gruppa og juster markørene.','. Check, drag a rectangle around the group and adjust the markers.'],
+    ['Steg 1: ramma funnet. Leser merkelappen …','Step 1: frame found. Reading the label …'],['Leser merkelappen automatisk …','Reading the label automatically …'],
+    ['Fant ikke ramma automatisk. Klikk de fire hjørnene for hånd (eller bruk «Merkelapp» og «Kalibrer»).','Could not find the frame automatically. Click the four corners by hand (or use “Label” and “Calibrate”).'],
+    ['Fant ikke ramma automatisk. Klikk de fire hjørnene for hånd.','Could not find the frame automatically. Click the four corners by hand.'],
+    ['Skiva ligger skjevt i skanneren (over 2°): ramma er ikke satt. Rett opp via «Overstyr automatikk» for å få straff for skudd utenfor.','The target lies skewed in the scanner (over 2°): the frame is not set. Straighten it via “Override automation” to get the penalty for shots outside.'],
+    [/Automatisk: ramma funnet \(treff (\d+) %\), bildet rettet opp\./,'Automatic: frame found (match $1 %), image straightened.'],
+    [/Skala ([\d,]+) mm\/px fra rammen\./,'Scale $1 mm/px from the frame.'],[' Kontroll mot firkanten: ',' Check against the square: '],
+    [' Kontroller at ramma ligger riktig, dra så et rektangel rundt gruppa. «Angre oppretting» hvis ramma ble feil.',' Check that the frame is placed correctly, then drag a rectangle around the group. “Undo straightening” if the frame was wrong.'],
+    ['Klikk først alle fire hjørnene av ramma.','First click all four corners of the frame.'],
+    ['Fyll inn rammens bredde og høyde (bare forholdet brukes).','Enter the frame width and height (only the ratio is used).'],
+    ['Avstanden ble satt til ','The distance was set to '],[' m fordi rammen du klikket har form som en ',' m because the frame you clicked has the shape of a '],[' m-skive.',' m target.'],
+    ['Bildet er rettet opp (hele bildet beholdt, ','The image has been straightened (whole image kept, '],
+    ['Kalibreringen ble flyttet med.','The calibration was carried along.'],['Skalaen er hentet fra husket rammemål.','The scale was taken from the remembered frame dimension.'],
+    ['Dra et rektangel rundt gruppa.','Drag a rectangle around the group.'],
+    ['Steg 2: kalibrer, f.eks. mot den svarte firkanten (','Step 2: calibrate, e.g. against the black square ('],
+    [' mm) eller en linjal som ligger flatt på skiven. Kalibreringen huskes for de neste bildene.',' mm) or a ruler lying flat on the target. The calibration is remembered for the next images.'],
+    ['Oppretting angret. Klikk hjørnene på nytt.','Straightening undone. Click the corners again.'],
+    // ---------- hull ----------
+    ['Åpne et bilde først.','Open an image first.'],
+    ['Kalibrer skalaen først – den brukes til å kjenne igjen hullstørrelsen.','Calibrate the scale first – it is used to recognize the hole size.'],
+    ['Søkeområde mangler. Velg «Søkeområde», og dra et rektangel rundt hele gruppa (hold museknappen nede mens du drar). Da vises en stiplet ramme.','Search area missing. Choose “Search area” and drag a rectangle around the whole group (hold the mouse button down while dragging). A dashed frame is then shown.'],
+    ['Søkeområdet er for lite. Dra et større rektangel rundt hele gruppa.','The search area is too small. Drag a larger rectangle around the whole group.'],
+    ['Søkeområdet er for stort. Dra det tettere rundt gruppa.','The search area is too large. Drag it tighter around the group.'],
+    ['Fant ingen hullklynge. Sjekk kalibreringen (kulediameter og skala), juster søkeområdet, eller sett hullene for hånd.','No hole cluster found. Check the calibration (bullet diameter and scale), adjust the search area, or place the holes by hand.'],
+    ['Fant ingen tydelige hull i søkeområdet. Sett hullene for hånd.','No clear holes found in the search area. Place the holes by hand.'],
+    ['Ett hull som ikke er større enn kaliberet: CTC 0. Sjekk at hullet ser riktig ut.','One hole that is no larger than the caliber: CTC 0. Check that the hole looks right.'],
+    ['Fant bare ett hull. Sett det andre for hånd om det trengs.','Found only one hole. Place the other by hand if needed.'],
+    [/Fant de to ytterste hullene \(CTC ≈ ([\d,]+) mm\)\./,'Found the two outermost holes (CTC ≈ $1 mm).'],
+    [' Kantbue: ',' Edge arc: '],[/\bhull (\d+) /g,'hole $1 '],['(justert ','(adjusted '],['for lite ren kant – ikke justert','too little clean edge – not adjusted'],
+    [' Sjekk og dra dem på plass ved behov.',' Check and drag them into place if needed.'],
+    ['Klikk to punkter med kjent avstand. Dra i endepunktene for å justere.','Click two points a known distance apart. Drag the end points to adjust.'],
+    ['Klikk to punkter med kjent avstand.','Click two points a known distance apart.'],
+    ['Klikk de fire hjørnene av ramma (ytterkant av rammelinja), rundt i ring. Dra i et hjørne for å justere.','Click the four corners of the frame (outer edge of the frame line) in a circle. Drag a corner to adjust.'],
+    ['Klikk for nytt hull, dra for å flytte, Shift-klikk eller høyreklikk for å slette.','Click for a new hole, drag to move, Shift-click or right-click to delete.'],
+    ['Dra et rektangel rundt merkelappen. Teksten leses og settes inn i «Navn».','Drag a rectangle around the label. The text is read and put into “Name”.'],
+    ['Dra for å flytte bildet. (Ctrl+dra fungerer i alle moduser.)','Drag to move the image. (Ctrl+drag works in all modes.)'],
+    ['Kalibrert. Velg evt. riktig referanse/avstand i mm. Steg 3: dra et rektangel rundt gruppa.','Calibrated. Choose the correct reference/distance in mm if needed. Step 3: drag a rectangle around the group.'],
+    [/Kjent ([\d,]+) mm → avvik /,'Known $1 mm → deviation '],
+    // ---------- lagring, skanner, merkelapp ----------
+    [/Lagrer i mappa «(.*)» \(én undermappe per skive\)\./,'Saving in the folder “$1” (one subfolder per target).'],
+    ['Nettleseren kan ikke velge mappe (bruk Chrome eller Edge). Bildet lastes ned i stedet.','The browser cannot choose a folder (use Chrome or Edge). The image is downloaded instead.'],
+    ['Nettleseren kan ikke velge mappe (bruk Chrome eller Edge).','The browser cannot choose a folder (use Chrome or Edge).'],
+    ['Ingen gyldig måling','No valid measurement'],[/ kule (?=[\d])/,' bullet '],
+    [/straff (\d+) × 1 MOA/,'penalty $1 × 1 MOA'],[/\(utenfor ramma: (\d+)/,'(outside the frame: $1'],[/, hvorav (\d+) skivebom lagt inn for hånd/,', of which $1 missed the target (entered by hand)'],
+    ['; manglende skudd: ','; missing shots: '],['ikke regnet','not counted'],
+    ['Ingenting å lagre ennå – sett hullene først.','Nothing to save yet – place the holes first.'],['Ingen tilgang til mappa','No access to the folder'],
+    [/Lagret i «(.*)» \(maalt\.png, bilde\.png, data\.json\)\./,'Saved in “$1” (maalt.png, bilde.png, data.json).'],
+    ['Kunne ikke skrive til mappa (','Could not write to the folder ('],['). Bildet lastes ned i stedet.','). The image is downloaded instead.'],
+    ['Nytt bilde fra skanneren: ','New image from the scanner: '],['Mista tilgang til mappa (','Lost access to the folder ('],
+    ['Stopp følging','Stop following'],[/Følger «(.*)» – nye bilder åpnes automatisk\./,'Following “$1” – new images open automatically.'],
+    ['Kunne ikke laste tekstleseren (trenger internett første gang).','Could not load the text reader (needs internet the first time).'],
+    ['Leser merkelapp … (første gang lastes språkdata fra internett)','Reading label … (the first time, language data is loaded from the internet)'],
+    ['Merkelappen ble ikke lest automatisk. Velg «Merkelapp» og dra rundt lappen, eller skriv navn for hånd.','The label was not read automatically. Choose “Label” and drag around the label, or type the name by hand.'],
+    ['Fant ingen tekst. Dra rektangelet tettere rundt lappen, eller skriv navn for hånd.','No text found. Drag the rectangle tighter around the label, or type the name by hand.'],
+    ['Lest: ','Read: '],[' · klasse ',' · class '],['. Rett opp i «Navn» ved behov.','. Correct it in “Name” if needed.'],
+    ['Merkelapp lest og satt inn i «Navn».','Label read and put into “Name”.'],['Kunne ikke lese merkelappen: ','Could not read the label: '],[' Skriv navn for hånd.',' Type the name by hand.'],
+    ['Skala satt automatisk fra den svarte firkanten.','Scale set automatically from the black square.'],['Fant ikke firkanten. Kalibrer for hånd.','Could not find the square. Calibrate by hand.'],
+    ['Ingen gyldig gruppe å lagre.','No valid group to save.'],
+    [/«(.*)» er lagt i tabellen, og bildet er tømt\. Åpne neste skive\./,'“$1” has been added to the table and the image has been cleared. Open the next target.'],
+    ['Lagt til i tabellen.','Added to the table.'],['Tømme tabellen?','Clear the table?'],
+    [/Snitt \(MOA, (\d+) grupper\)/,'Average (MOA, $1 groups)'],[/\bGruppe (\d+)\b/g,'Group $1'],
+    // ---------- referanser (rullegardin) ----------
+    ['(ytterste, midt på linja)','(outermost, at line center)'],[/\(midt på linja; ytterkant /g,'(at line center; outer edge '],[' / innerkant ',' / inner edge '],
+    ['(ytterkant; innerkant ca. ','(outer edge; inner edge approx. '],['Svart firkant','Black square'],[' utvendig',' outer'],['Hvitt vindu','White window'],['Linjal 100 mm','Ruler 100 mm'],
+    // ---------- siste utvei ----------
+    [/\bnr (\d+)/g,'no. $1'],[' og ',' and '],[/^Gruppe$/,'Group']
+  ];
+  const DR=D.filter(e=>typeof e[0]!=='string'),DS=D.filter(e=>typeof e[0]==='string').sort((a,b)=>b[0].length-a[0].length);
+  const cache=new Map(),tn=new WeakMap(),ta=new WeakMap(),ATTR=['title','placeholder','aria-label'];
+  function trText(s){
+    const hit=cache.get(s);if(hit!==undefined)return hit;
+    const m=/^(\s*)([\s\S]*?)(\s*)$/.exec(s),core=m[2].replace(/\u00ad/g,'');let out;
+    if(Object.prototype.hasOwnProperty.call(X,core))out=m[1]+X[core]+m[3];
+    else{out=s.replace(/\u00ad/g,'');for(const [k,v] of DR)out=out.replace(k,v);for(const [k,v] of DS)if(out.indexOf(k)>=0)out=out.split(k).join(v);
+      out=out.replace(/(\d),(?=\d)/g,'$1.').replace(/«/g,'“').replace(/»/g,'”')}
+    if(cache.size>4000)cache.clear();cache.set(s,out);return out}
+  const txt=n=>{const r=tn.get(n);if(r&&n.data===r.en)return;const no=n.data;if(!/[A-Za-zÆØÅæøå0-9]/.test(no))return;const en=trText(no);tn.set(n,{no,en});if(en!==no)n.data=en};
+  const attrs=el=>{let o=ta.get(el);for(const a of ATTR){const v=el.getAttribute(a);if(v==null)continue;const r=o&&o[a];if(r&&v===r.en)continue;const en=trText(v);if(!o){o={};ta.set(el,o)}o[a]={no:v,en};if(en!==v)el.setAttribute(a,en)}};
+  const walk=n=>{if(n.nodeType===3)return txt(n);if(n.nodeType!==1)return;const t=n.tagName;if(t==='SCRIPT'||t==='STYLE'||t==='PRE')return;attrs(n);for(const c of n.childNodes)walk(c)};
+  let busy=false;
+  const mo=new MutationObserver(recs=>{if(LANG!=='en'||busy)return;busy=true;try{for(const r of recs){
+    if(r.type==='characterData')txt(r.target);else if(r.type==='attributes')attrs(r.target);else r.addedNodes.forEach(walk)}}finally{busy=false;mo.takeRecords()}});
+  function restore(){busy=true;try{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const r=tn.get(n);if(r&&n.data===r.en)n.data=r.no}
+    document.querySelectorAll(ATTR.map(a=>'['+a+']').join(',')).forEach(el=>{const o=ta.get(el);if(!o)return;for(const a of ATTR){const r=o[a];if(r&&el.getAttribute(a)===r.en)el.setAttribute(a,r.no)}})}finally{busy=false;mo.takeRecords()}}
+  function set(l){LANG=l==='en'?'en':'no';try{localStorage.setItem('brgm.lang',LANG)}catch(e){}
+    document.documentElement.lang=LANG==='en'?'en':'nb';
+    if(LANG==='en'){busy=true;try{walk(document.body)}finally{busy=false;mo.takeRecords()}}else restore();
+    const b=document.getElementById('langbtn');if(b){b.textContent=LANG==='en'?'NO':'EN';b.title=LANG==='en'?'Norsk (Norwegian)':'English'}}
+  function start(){mo.observe(document.body,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:ATTR});set(LANG)}
+  return{start,set,get lang(){return LANG},tr:s=>LANG==='en'?trText(String(s)):s,trText};
+})();
+const tr=s=>I18N.tr(s);
+'use strict';
+const $=id=>document.getElementById(id);
+const cv=$('cv'), ctx=cv.getContext('2d');
+const MM_PER_MOA_PER_M=0.2909; // NBSF §3.6.15: 29,09 mm @100 m
+
+const REFS={ // skivene er tegnet i tommer (1" = 25,4 mm)
+  '100':[['Ring Ø 2,5" = 63,5 mm (ytterste, midt på linja)',63.5],['Ring Ø 2" = 50,8 mm',50.8],['Ring Ø 1,5" = 38,1 mm',38.1],['Ring Ø 1" = 25,4 mm',25.4],['Svart firkant 1" = 25,4 mm utvendig',25.4],['Hvitt vindu 0,5" = 12,7 mm',12.7],['Linjal 100 mm',100]],
+  '200':[['Ring Ø 5" = 127 mm (midt på linja; ytterkant 128,5 / innerkant 126,0)',127],['Ring Ø 4" = 101,6 mm (midt på linja; ytterkant 102,8)',101.6],['Ring Ø 3" = 76,2 mm (midt på linja; ytterkant 77,4)',76.2],['Ring Ø 2" = 50,8 mm (midt på linja; ytterkant 52,0)',50.8],['10-ring Ø 1" = 25,4 mm (ytterkant; innerkant ca. 20,9)',25.4],['Svart firkant 2" = 50,8 mm utvendig',50.8],['Hvitt vindu 1" = 25,4 mm',25.4],['Linjal 100 mm',100]],
+  '300':[['Linjal 100 mm',100]],
+  '500':[['Linjal 100 mm',100]]
+};
+
+const S={img:null,orig:null,quad:[],view:{k:1,ox:0,oy:0},cal:[],scale:null,frame:[],roi:null,holes:[],rows:[],ruler:[],mode:'frame',drag:null,sel:null};
+try{S.rows=JSON.parse(localStorage.getItem('brgm.rows')||'[]')}catch(e){}
+
+/* ---------- ren beregning (testbar) ---------- */
+function groupStats(p){ // p: [{x,y}] i mm, y nedover
+  const n=p.length; if(n<1) return null;
+  const cx=p.reduce((a,q)=>a+q.x,0)/n, cy=p.reduce((a,q)=>a+q.y,0)/n;
+  let ctc=0,pair=null;
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const d=Math.hypot(p[i].x-p[j].x,p[i].y-p[j].y);if(d>ctc){ctc=d;pair=[i,j]}}
+  const xs=p.map(q=>q.x),ys=p.map(q=>q.y);
+  return {n,cx,cy,ctc,pair,atc:p.reduce((a,q)=>a+Math.hypot(q.x-cx,q.y-cy),0)/n,
+          w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys)};
+}
+function moaMm(distM){return MM_PER_MOA_PER_M*distM}
+function penalties(total,outside,required){return outside+Math.max(0,required-total)}
+
+/* ---------- visning ---------- */
+const COARSE=matchMedia('(pointer:coarse)').matches;
+let LASTMSG=null;function msg(t){LASTMSG=t;const en=I18N.lang==='en';if(en)t=I18N.trText(t);if(COARSE){if(en)t=t.replace(/Shift-click or right-click to delete/g,'long-press a hole to delete').replace(/\bClick\b/g,'Tap').replace(/\bclick\b/g,'tap').replace(/clicked/g,'tapped');else t=t.replace(/Shift-klikk eller høyreklikk for å slette/g,'langt trykk på et hull for å slette').replace(/\bKlikk\b/g,'Trykk').replace(/\bklikk\b/g,'trykk').replace(/klikket/g,'trykket')}$('msg').textContent=t}
+function fit(){
+  if(!S.img)return; const W=cv.clientWidth,H=cv.clientHeight;
+  const k=Math.min(W/S.img.width,H/S.img.height); S.view={k,ox:(W-S.img.width*k)/2,oy:(H-S.img.height*k)/2};
+}
+function toImg(e){return {x:(e.offsetX-S.view.ox)/S.view.k,y:(e.offsetY-S.view.oy)/S.view.k}}
+function zoomAt(mx,my,f){const v=S.view;const fk=Math.min(cv.clientWidth/S.img.width,cv.clientHeight/S.img.height);const nk=Math.min(60,Math.max(fk*0.5,v.k*f));f=nk/v.k;v.ox=mx-(mx-v.ox)*f;v.oy=my-(my-v.oy)*f;v.k=nk;draw()}
+function markR(){const m=+$('ringmm').value;return S.scale&&m>0?(m/2)/S.scale:holeR()}
+function holeR(){return S.scale? (+$('dia').value/2)/S.scale : 7/S.view.k}
+function insideFrame(h){
+  if(S.frame.length<2) return true;
+  const [a,b]=S.frame, r=holeR();
+  const x0=Math.min(a.x,b.x)-r,x1=Math.max(a.x,b.x)+r,y0=Math.min(a.y,b.y)-r,y1=Math.max(a.y,b.y)+r;
+  return h.x>=x0&&h.x<=x1&&h.y>=y0&&h.y<=y1;
+}
+
+function analyse(){
+  if(!S.scale||!S.holes.length) return null;
+  const sc=S.scale, dia=+$('dia').value, req=+$('n').value, dist=+$('dist').value;
+  const mm=S.holes.map(h=>({x:h.x*sc,y:h.y*sc,inside:insideFrame(h)}));
+  const ins=mm.filter(h=>h.inside), miss=Math.max(0,+$('miss').value||0), outN=mm.length-ins.length+miss;
+  const one=$('onehole')&&$('onehole').checked;
+  const g=(one&&ins.length===1)?{n:1,cx:ins[0].x,cy:ins[0].y,ctc:0,pair:null,atc:0,w:0,h:0}:groupStats(ins);
+  const allm=false, pen=outN+Math.max(0,5-req), moa=moaMm(dist);
+  const r={g,allm,miss,total:mm.length,inside:ins.length,outside:outN,req,dia,dist,moa,pen,penMm:pen*moa,mm,insIdx:[]};
+  if(g){ r.official=g.ctc+r.penMm; r.outer=g.ctc+dia; }
+  return r;
+}
+const f2=(v,d=2)=>isFinite(v)?v.toFixed(d).replace('.',','):'–';
+function renderRes(){
+  const r=analyse(), el=$('res');
+  if(!S.scale){el.innerHTML='<small class="warn">Kalibrer skalaen først.</small>';return null}
+  if(!r){el.innerHTML='<small>Ingen hull ennå.</small>';return null}
+  let h='';
+  if(r.outside) h+=`<div class="warn">${r.outside} skudd utenfor ramma (straff${r.miss?`, ${r.miss} skivebom lagt inn for hånd`:''}).</div>`;
+  if(r.allm&&r.total+r.miss<r.req) h+=`<div class="warn">${r.total+r.miss} av ${r.req} skudd funnet – manglende skudd gir straff.</div>`;
+  if(r.allm&&r.inside>r.req) h+=`<div class="warn">${r.inside} hull i ramma, ${r.req} forventet. Ytterskuddene regnes uansett.</div>`;
+  if(S.torn) h+='<div class="warn">⚠ Revet skive eller sammenflytende hull: flekken er uvanlig stor eller helt massiv. Auto kan bomme – kontroller og flytt markørene for hånd. Ligger alle skudd i ett hull, bruk «Alle skudd i ett hull».</div>';
+  if(S.frame.length<2) h+='<div class="warn">'+(S.frameNote||'Ramme er ikke satt – utenfor-ramme-straff beregnes ikke.')+'</div>';
+  if(!r.g||(r.inside<2&&!(r.g.n===1&&r.g.ctc===0&&$('onehole').checked))){el.innerHTML=h+'<small>Trenger minst to hull i ramma.</small>';return r}
+  const g=r.g, M=v=>f2(v/r.moa,3), idx=S.holes.map((h,i)=>insideFrame(h)?i:-1).filter(i=>i>=0);
+  const row=(a,mmv,bold)=>`<tr${bold?' class="big"':''}><td>${a}</td><td>${f2(mmv)} mm</td><td>${M(mmv)} MOA</td></tr>`;
+  h+='<table class="res">'+
+    (r.pen?row('<b>Gruppe (CTC) + straff</b>',r.official,true)+row('Senter-til-senter',g.ctc)+row(`Straff (${r.pen} × 1 MOA)`,r.penMm)
+         :row('<b>Gruppe senter-til-senter</b>',g.ctc,true))+
+    '</table>';
+  h+=`<div><small>Ytterste hull: nr ${idx[g.pair[0]]+1} og ${idx[g.pair[1]]+1} · bredde ${f2(g.w)} × høyde ${f2(g.h)} mm</small></div>`;
+  if(S.sel!=null&&r.mm[S.sel]){const a=r.mm[S.sel],ds=r.mm.map((b,j)=>j===S.sel?null:`nr ${j+1}: <b>${f2(Math.hypot(a.x-b.x,a.y-b.y))}</b>`).filter(Boolean).join(' · ');
+    h+=`<div><small>Valgt hull nr ${S.sel+1} – avstand til ${ds}</small></div>`}
+  el.innerHTML=h; return r;
+}
+
+function draw(){
+  const dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#222';ctx.fillRect(0,0,cv.width,cv.height);
+  if(!S.img){ctx.fillStyle='#889';ctx.font=`${16*dpr}px sans-serif`;ctx.fillText(tr('Åpne eller slipp et bilde her'),20*dpr,40*dpr);return}
+  const {k,ox,oy}=S.view; ctx.setTransform(dpr*k,0,0,dpr*k,dpr*ox,dpr*oy);
+  paint(ctx,k,false);
+}
+/* ---------- visning: markørstil og bildefilter (kun skjerm) ---------- */
+const VS0={ring:'ring',col:'auto',th:1.6,op:1,ref:0};
+const VS=Object.assign({},VS0,{th:1.5});
+const FD={ch:'farge',bri:0,con:100,gam:1,thr:0,inv:false},F=Object.assign({},FD);
+const filtActive=()=>F.ch!==FD.ch||F.bri||F.con!==100||F.gam!==1||F.thr>0||F.inv;
+let FC=null,fRaf=0;
+function viewImg(){
+  if(!S.img||!filtActive())return S.img;
+  const key=[F.ch,F.bri,F.con,F.gam,F.thr,F.inv?1:0].join('|');
+  if(FC&&FC.src===S.img&&FC.key===key)return FC.c;
+  const src=S.img,w=src.width,h=src.height,c=(FC&&FC.src===src&&FC.c)||document.createElement('canvas');
+  c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0);
+  const im=x.getImageData(0,0,w,h),d=im.data,lut=new Uint8ClampedArray(256),cf=F.con/100,br=F.bri*2.55;
+  for(let i=0;i<256;i++){let v=Math.pow(i/255,1/F.gam);v=((v-0.5)*cf+0.5)*255+br;v=Math.max(0,Math.min(255,v));if(F.thr>0)v=v>=F.thr?255:0;if(F.inv)v=255-v;lut[i]=v}
+  const ch=F.ch,gray=ch!=='farge'||F.thr>0;
+  for(let j=0,n=w*h*4;j<n;j+=4){
+    const r=d[j],g=d[j+1],b=d[j+2];
+    if(!gray){d[j]=lut[r];d[j+1]=lut[g];d[j+2]=lut[b];continue}
+    const L=0.299*r+0.587*g+0.114*b;
+    const v=ch==='r'?r:ch==='g'?g:ch==='b'?b:ch==='gul'?Math.min(L,b*1.1+30):L,o=lut[v|0];
+    d[j]=d[j+1]=d[j+2]=o}
+  x.putImageData(im,0,0);FC={src,key,c};return c}
+function saveView(){try{localStorage.setItem('brgm.view',JSON.stringify(VS))}catch(e){}}
+function syncView(){
+  $('v_style').value=VS.ring;$('v_col').value=VS.col;$('v_th').value=VS.th;$('v_thv').textContent=f2(VS.th,1);
+  $('v_op').value=Math.round(VS.op*100);$('v_opv').textContent=Math.round(VS.op*100);$('v_ref').value=String(VS.ref);
+  document.querySelectorAll('.rbtn button').forEach(b=>b.classList.toggle('on',Math.abs(+b.dataset.rm-(+$('ringmm').value))<0.005))}
+function syncFilt(){
+  $('f_bri').value=F.bri;$('f_briv').textContent=F.bri;$('f_con').value=F.con;$('f_conv').textContent=F.con;
+  $('f_gam').value=F.gam;$('f_gamv').textContent=f2(F.gam,2);$('f_thr').value=F.thr;$('f_thrv').textContent=F.thr>0?F.thr:'av';
+  $('f_inv').checked=F.inv;$('f_ch').value=F.ch}
+function filtChanged(){syncFilt();cancelAnimationFrame(fRaf);fRaf=requestAnimationFrame(()=>{draw()})}
+function paint(ctx,k,exp){
+  ctx.drawImage(exp?S.img:viewImg(),0,0);
+  const lw=1.6/k, fs=13/k; ctx.lineWidth=lw; ctx.font=`${fs}px sans-serif`;
+  const cross=(p,s,c)=>{ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(p.x-s,p.y);ctx.lineTo(p.x+s,p.y);ctx.moveTo(p.x,p.y-s);ctx.lineTo(p.x,p.y+s);ctx.stroke()};
+  if(!exp&&S.cal.length){ctx.strokeStyle='#ff9d00';ctx.fillStyle='#ff9d00';S.cal.forEach(p=>cross(p,8/k,'#ff9d00'));
+    if(S.cal.length==2){ctx.beginPath();ctx.moveTo(S.cal[0].x,S.cal[0].y);ctx.lineTo(S.cal[1].x,S.cal[1].y);ctx.stroke()}}
+  if(S.frame.length){ctx.strokeStyle='#00c853';S.frame.forEach(p=>cross(p,8/k,'#00c853'));
+    if(S.frame.length==2){const [a,b]=S.frame;ctx.strokeRect(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(a.x-b.x),Math.abs(a.y-b.y))}}
+  if(!exp&&S.quad.length){ctx.strokeStyle='#00e676';ctx.fillStyle='#00e676';ctx.beginPath();
+    S.quad.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));if(S.quad.length===4)ctx.closePath();ctx.stroke();
+    S.quad.forEach((p,i)=>{cross(p,10/k,'#00e676');ctx.fillText(String(i+1),p.x+7/k,p.y-7/k)})}
+  if(!exp&&S.ruler.length){ctx.strokeStyle='#00e5ff';ctx.fillStyle='#00e5ff';S.ruler.forEach(p=>cross(p,9/k,'#00e5ff'));
+    if(S.ruler.length===2){ctx.beginPath();ctx.moveTo(S.ruler[0].x,S.ruler[0].y);ctx.lineTo(S.ruler[1].x,S.ruler[1].y);ctx.stroke();
+      if(S.scale){const d=Math.hypot(S.ruler[0].x-S.ruler[1].x,S.ruler[0].y-S.ruler[1].y)*S.scale,t=tr(f2(d)+' mm'),mx=(S.ruler[0].x+S.ruler[1].x)/2,my=(S.ruler[0].y+S.ruler[1].y)/2;
+        ctx.font=`${15/k}px sans-serif`;const tw=ctx.measureText(t).width;ctx.fillStyle='rgba(0,0,0,.75)';ctx.fillRect(mx+10/k,my-22/k,tw+10/k,22/k);ctx.fillStyle='#00e5ff';ctx.fillText(t,mx+15/k,my-6/k)}}}
+  if(!exp&&S.lab){ctx.setLineDash([6/k,4/k]);ctx.strokeStyle='#ff9d00';const q=normRect(S.lab);ctx.strokeRect(q.x0,q.y0,q.x1-q.x0,q.y1-q.y0);ctx.setLineDash([])}
+  if(!exp&&S.roi){ctx.setLineDash([6/k,4/k]);ctx.strokeStyle='#26c6da';const q=normRect(S.roi);ctx.strokeRect(q.x0,q.y0,q.x1-q.x0,q.y1-q.y0);ctx.setLineDash([])}
+  const r=markR(), res=analyse(), V=exp?VS0:VS;
+  if(S.sel!=null&&S.sel>=S.holes.length)S.sel=null;
+  S.holes.forEach((h,i)=>{
+    const ok=insideFrame(h), col=ok?(V.col==='auto'?'#ffeb3b':V.col):'#ff5252';
+    ctx.globalAlpha=V.op;ctx.lineWidth=V.th/k;ctx.strokeStyle=col;
+    if(V.ring!=='kors'){ctx.beginPath();ctx.arc(h.x,h.y,r,0,7);ctx.stroke()}
+    if(V.ref>0&&S.scale&&!exp){ctx.setLineDash([4/k,3/k]);ctx.beginPath();ctx.arc(h.x,h.y,(V.ref/2)/S.scale,0,7);ctx.stroke();ctx.setLineDash([])}
+    cross(h,V.ring==='ring'?Math.max(3/k,r*0.4):V.ring==='ringkors'?r*1.25:r*0.9,col);
+    ctx.globalAlpha=1;ctx.lineWidth=lw;
+    if(!exp&&S.sel===i){ctx.setLineDash([3/k,3/k]);ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(h.x,h.y,r+5/k,0,7);ctx.stroke();ctx.strokeStyle='#000';ctx.lineDashOffset=3/k;ctx.beginPath();ctx.arc(h.x,h.y,r+5/k,0,7);ctx.stroke();ctx.lineDashOffset=0;ctx.setLineDash([]);ctx.lineWidth=lw}
+    ctx.fillStyle='#fff';ctx.strokeStyle='#000';ctx.lineWidth=3/k;ctx.strokeText(i+1,h.x+r+2/k,h.y-r);ctx.fillText(i+1,h.x+r+2/k,h.y-r);ctx.lineWidth=lw;
+  });
+  if(res&&res.g&&res.inside>=2&&S.scale){
+    const ins=S.holes.filter(insideFrame), g=res.g, sc=S.scale;
+    ctx.strokeStyle='#ff4dd2';ctx.beginPath();ctx.moveTo(ins[g.pair[0]].x,ins[g.pair[0]].y);ctx.lineTo(ins[g.pair[1]].x,ins[g.pair[1]].y);ctx.stroke();
+    {const p0=ins[g.pair[0]],p1=ins[g.pair[1]],mx=(p0.x+p1.x)/2,my=(p0.y+p1.y)/2,txt=tr('CTC '+f2(g.ctc)+' mm');
+     ctx.font=`${15/k}px sans-serif`;const tw=ctx.measureText(txt).width;
+     ctx.fillStyle='rgba(0,0,0,.72)';ctx.fillRect(mx+12/k,my-11/k,tw+10/k,22/k);ctx.fillStyle='#fff';ctx.fillText(txt,mx+17/k,my+5/k)}
+  }
+}
+function normRect(r){return {x0:Math.min(r.a.x,r.b.x),y0:Math.min(r.a.y,r.b.y),x1:Math.max(r.a.x,r.b.x),y1:Math.max(r.a.y,r.b.y)}}
+
+/* ---------- bilde ---------- */
+/* ---------- TIFF-leser (skanner): nettlesere åpner ikke TIFF, så vi dekoder selv. Støtter ukomprimert, LZW, PackBits, Deflate og JPEG-i-TIFF; stripe/fliser; gråtone/RGB/palett; 1/8/16 bit ---------- */
+function tiffSniff(u8){return u8.length>=8&&((u8[0]===73&&u8[1]===73&&u8[2]===42&&u8[3]===0)||(u8[0]===77&&u8[1]===77&&u8[2]===0&&u8[3]===42))}
+function lzwDecode(src,outLen){
+  const out=new Uint8Array(outLen),pre=new Int32Array(4096),suf=new Uint8Array(4096),len=new Int32Array(4096),fc=new Uint8Array(4096);
+  for(let i=0;i<256;i++){suf[i]=i;len[i]=1;pre[i]=-1;fc[i]=i}
+  let op=0,bits=9,next=258,buf=0,nb=0,sp=0,prev=-1;
+  const emit=c=>{const L=len[c];let p=op+L-1;if(op+L>outLen){op=outLen+1;return}op+=L;for(;c>=0&&p>=op-L;c=pre[c])out[p--]=suf[c]};
+  for(;;){
+    while(nb<bits&&sp<src.length){buf=((buf<<8)|src[sp++])>>>0;nb+=8}
+    if(nb<bits)break;
+    const code=(buf>>>(nb-bits))&((1<<bits)-1);nb-=bits;buf&=(1<<nb)-1;
+    if(code===257)break;
+    if(code===256){bits=9;next=258;prev=-1;continue}
+    if(prev===-1){if(code>255)break;emit(code);prev=code;continue}
+    if(code<next){emit(code);if(next<4096){pre[next]=prev;suf[next]=fc[code];len[next]=len[prev]+1;fc[next]=fc[prev];next++}}
+    else if(code===next&&next<4096){pre[next]=prev;suf[next]=fc[prev];len[next]=len[prev]+1;fc[next]=fc[prev];next++;emit(code)}
+    else break;
+    prev=code;
+    if(next>=(1<<bits)-1&&bits<12)bits++;
+    if(op>outLen)break}
+  return out}
+function packBitsDecode(src,outLen){const out=new Uint8Array(outLen);let sp=0,op=0;
+  while(sp<src.length&&op<outLen){let n=src[sp++];if(n>127)n-=256;
+    if(n>=0){for(let i=0;i<=n&&op<outLen;i++)out[op++]=src[sp++]}else if(n!==-128){const v=src[sp++];for(let i=0;i<1-n&&op<outLen;i++)out[op++]=v}}
+  return out}
+async function inflateZ(src,outLen){const ds=new DecompressionStream('deflate'),w=ds.writable.getWriter();w.write(src);w.close();
+  const ab=await new Response(ds.readable).arrayBuffer(),o=new Uint8Array(outLen);o.set(new Uint8Array(ab).subarray(0,outLen));return o}
+async function decodeTiff(file){
+  const buf=await file.arrayBuffer(),u8=new Uint8Array(buf),dv=new DataView(buf);
+  if(!tiffSniff(u8))throw new Error('ikke TIFF');
+  const le=u8[0]===73,g16=o=>dv.getUint16(o,le),g32=o=>dv.getUint32(o,le),T={};
+  const sz={1:1,2:1,3:2,4:4,5:8,6:1,7:1,8:2,9:4,10:8,11:4,12:8};
+  const ifd=g32(4),n=g16(ifd);
+  for(let i=0;i<n;i++){const o=ifd+2+i*12,tag=g16(o),ty=g16(o+2),cnt=g32(o+4),vo=(sz[ty]||1)*cnt<=4?o+8:g32(o+8),v=[];
+    if(tag===347||tag===320||cnt>200000&&ty!==3&&ty!==4){T[tag]={ty,cnt,off:vo,v};if(tag!==320&&tag!==347)continue}
+    for(let j=0;j<Math.min(cnt,70000);j++)v.push(ty===3?g16(vo+j*2):ty===4?g32(vo+j*4):ty===5?g32(vo+j*8)/g32(vo+j*8+4):u8[vo+j]);
+    T[tag]={ty,cnt,off:vo,v}}
+  const V=(t,d)=>T[t]&&T[t].v.length?T[t].v[0]:d;
+  const W=V(256),H=V(257),comp=V(259,1),photo=V(262,1),spp=V(277,1),bps=V(258,1),pred=V(317,1),planar=V(284,1),rps=Math.min(V(278,H),H);
+  if(!W||!H)throw new Error('ugyldig TIFF');
+  if(planar!==1)throw new Error('TIFF med separate fargeplan støttes ikke');
+  if(![1,5,7,8,32773,32946].includes(comp))throw new Error('TIFF-komprimering '+comp+' støttes ikke (bruk ukomprimert, LZW eller JPEG)');
+  if(photo===5||photo===6&&comp!==7)throw new Error('TIFF-fargemodell '+photo+' støttes ikke');
+  let units=[],offs,cnts;
+  if(T[322]){const tw=V(322),th=V(323),ac=Math.ceil(W/tw),dn=Math.ceil(H/th);offs=T[324].v;cnts=T[325].v;
+    for(let i=0;i<ac*dn;i++)units.push({x:(i%ac)*tw,y:Math.floor(i/ac)*th,w:tw,h:th,o:offs[i],c:cnts[i]})}
+  else{offs=T[273].v;cnts=T[279]?T[279].v:[];if(offs.length<Math.ceil(H/rps))throw new Error('for mange stripe-adresser');
+    for(let i=0;i<Math.ceil(H/rps);i++){const y=i*rps;units.push({x:0,y,w:W,h:Math.min(rps,H-y),o:offs[i],c:cnts[i]||(offs[i+1]?offs[i+1]-offs[i]:u8.length-offs[i])})}}
+  const f=Math.max(1,Math.ceil(Math.sqrt(W*H/16e6))),dw=Math.ceil(W/f),dh=Math.ceil(H/f),out=document.createElement('canvas');out.width=dw;out.height=dh;
+  const ox=out.getContext('2d',{willReadFrequently:true});ox.imageSmoothingEnabled=true;ox.imageSmoothingQuality='high';ox.fillStyle='#fff';ox.fillRect(0,0,dw,dh);
+  const place=(src,u)=>{const x0=Math.floor(u.x/f),y0=Math.floor(u.y/f),x1=Math.min(dw,Math.ceil((u.x+u.w)/f)),y1=Math.min(dh,Math.ceil((u.y+u.h)/f));ox.drawImage(src,0,0,u.w,u.h,x0,y0,x1-x0,y1-y0)};
+  let tables=null;if(comp===7&&T[347]){tables=u8.subarray(T[347].off,T[347].off+T[347].cnt);if(tables.length>=2&&tables[tables.length-2]===255&&tables[tables.length-1]===217)tables=tables.subarray(0,tables.length-2)}
+  const cmap=T[320]&&photo===3?(()=>{const c=T[320],m=[],N=c.cnt/3;for(let i=0;i<c.cnt;i++)m.push(g16(c.off+i*2)>>8);return {m,N}})():null;
+  const sampleShift=bps===16?(le?1:0):0,bytesPS=bps===16?2:1;
+  for(const u of units){
+    if(u.o+u.c>u8.length)throw new Error('TIFF er avkortet');
+    const data=u8.subarray(u.o,u.o+u.c);
+    if(comp===7){let j=data;if(tables){j=new Uint8Array(tables.length+data.length-2);j.set(tables,0);j.set(data.subarray(2),tables.length)}
+      const bm=await createImageBitmap(new Blob([j],{type:'image/jpeg'}));place(bm,u);bm.close&&bm.close();continue}
+    const rowB=Math.ceil(u.w*spp*bps/8),need=rowB*u.h;
+    let raw=comp===1?data:comp===5?lzwDecode(data,need):comp===32773?packBitsDecode(data,need):await inflateZ(data,need);
+    if(raw.length<need){const r2=new Uint8Array(need);r2.set(raw);raw=r2}
+    if(pred===2&&bps>=8){raw=raw.slice();for(let y=0;y<u.h;y++){const r=y*rowB;
+      if(bps===8)for(let x=spp;x<u.w*spp;x++)raw[r+x]=(raw[r+x]+raw[r+x-spp])&255;
+      else{const rv=new DataView(raw.buffer,r,rowB);for(let x=spp;x<u.w*spp;x++)rv.setUint16(x*2,(rv.getUint16(x*2,le)+rv.getUint16((x-spp)*2,le))&65535,le)}}}
+    const id=ox.createImageData(u.w,u.h),d=id.data,inv=photo===0;
+    for(let y=0;y<u.h;y++){const r=y*rowB;
+      for(let x=0;x<u.w;x++){const p=(y*u.w+x)*4;let R,G,B;
+        if(bps===1){const v=(raw[r+(x>>3)]>>(7-(x&7)))&1?255:0;R=G=B=v}
+        else if(cmap){const i=raw[r+x];R=cmap.m[i];G=cmap.m[cmap.N+i];B=cmap.m[2*cmap.N+i]}
+        else if(spp>=3){const q=r+x*spp*bytesPS+sampleShift;R=raw[q];G=raw[q+bytesPS];B=raw[q+2*bytesPS]}
+        else{R=G=B=raw[r+x*spp*bytesPS+sampleShift]}
+        if(inv&&!cmap){R=255-R;G=255-G;B=255-B}
+        d[p]=R;d[p+1]=G;d[p+2]=B;d[p+3]=255}}
+    const uc=document.createElement('canvas');uc.width=u.w;uc.height=u.h;uc.getContext('2d').putImageData(id,0,0);place(uc,u)}
+  let dpi=null;const xr=T[282]&&T[282].v[0],unit=V(296,2);
+  if(xr>0&&(unit===2||unit===3))dpi=(unit===3?xr*2.54:xr)*dw/W;
+  return {canvas:out,dpi:dpi&&Math.round(dpi*100)/100,f,W,H}}
+
+function restoreDpi(){if(S.dpiAuto&&S.dpiPrev){$('dpi').value=S.dpiPrev.dpi;$('usedpi').checked=S.dpiPrev.use}S.dpiAuto=false;S.tiffInfo=null}
+async function loadImage(file){
+  let bmp;
+  let head=null;try{head=new Uint8Array(await file.slice(0,8).arrayBuffer())}catch(e){}
+  if(head&&tiffSniff(head)){
+    try{const t=await decodeTiff(file);
+      if(!S.dpiAuto)S.dpiPrev={dpi:$('dpi').value,use:$('usedpi').checked};
+      if(t.dpi&&t.dpi>=50){$('dpi').value=t.dpi;$('usedpi').checked=true;S.dpiAuto=true;S.tiffInfo=`Fil: TIFF ${t.W}×${t.H} px, <b>${f2(t.dpi*t.f,0)} dpi</b>`+(t.f>1?` → vist ${f2(t.dpi,0)} dpi (nedskalert ${t.f}×, ${Math.round(t.W/t.f)}×${Math.round(t.H/t.f)} px). Skalaen er den samme.`:' (full oppløsning).')}
+      else{restoreDpi();S.tiffInfo='Fil: TIFF uten oppløsning (dpi) – kalibrer som vanlig.'}
+      setImage(t.canvas);msg(S.tiffInfo.replace(/<[^>]+>/g,'')+(S.dpiAuto?' Skala satt fra filens dpi.':''));return}
+    catch(e){try{bmp=await createImageBitmap(file)}catch(e2){return msg('Kunne ikke lese TIFF-filen: '+(e.message||e)+'. Lagre skanningen som JPG, PNG eller ukomprimert/LZW-TIFF.')}}
+    restoreDpi();setImage(bmp);return}
+  restoreDpi();
+  let isHeic=/\.hei[cf]$/i.test(file.name||'')||/hei[cf]/i.test(file.type||'');
+  try{const h16=new Uint8Array(await file.slice(0,16).arrayBuffer());if(String.fromCharCode(...h16.slice(4,8))==='ftyp'&&/^(hei|hev|mif1|msf1)/.test(String.fromCharCode(...h16.slice(8,12))))isHeic=true}catch(e){}
+  try{if(isHeic)throw new Error('heic');bmp=await createImageBitmap(file)}
+  catch(e){
+    if(!isHeic){ // reserve: les filen selv og prøv på nytt (Safari/iOS feiler noen ganger rett fra filvelgeren)
+      let buf=null;try{buf=await file.arrayBuffer()}catch(e3){return msg('Kunne ikke lese filen ('+(e3.message||e3)+'). Ligger bildet i iCloud, må det lastes ned til telefonen først. Prøv ellers «Ta bilde».')}
+      try{bmp=await createImageBitmap(new Blob([buf],{type:file.type||'image/jpeg'}))}
+      catch(e4){try{bmp=await decodeViaImg(buf,file.type)}catch(e5){return msg('Kunne ikke åpne bildet ('+(e.message||e)+'). Bruk JPG eller PNG.')}}
+      if(bmp){setImage(bmp);return}
+    }
+    msg('HEIC-bilde: konverterer … (første gang lastes en konverterer fra internett)');
+    try{
+      const cfg=window.HEIC_CFG||{script:'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js'};
+      await loadScript2(cfg.script,()=>window.heic2any);
+      let out=await window.heic2any({blob:file,toType:'image/jpeg',quality:0.95});if(Array.isArray(out))out=out[0];
+      bmp=await createImageBitmap(out);
+    }catch(e2){return msg('Kunne ikke konvertere HEIC ('+(e2.message||e2)+'). Eksporter som JPG fra telefonen, eller installer «HEIF-bildeutvidelser» fra Microsoft Store.')}
+  }
+  setImage(bmp);
+}
+async function decodeViaImg(buf,type){ // via <img>, nedskalert til maks 16 MP
+  const url=URL.createObjectURL(new Blob([buf],{type:type||'image/jpeg'}));
+  try{const im=new Image();im.src=url;await im.decode();
+    const W=im.naturalWidth,H=im.naturalHeight;if(!W||!H)throw new Error('tomt bilde');
+    const f=Math.min(1,Math.sqrt(16e6/(W*H))),c=document.createElement('canvas');c.width=Math.round(W*f);c.height=Math.round(H*f);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c}
+  finally{URL.revokeObjectURL(url)}}
+function loadScript2(src,ready){return new Promise((res,rej)=>{if(ready())return res();const t=document.createElement('script');t.src=src;t.onload=res;t.onerror=()=>rej(new Error('Ingen tilgang til internett'));document.head.appendChild(t)})}
+function setImage(src){
+  const c=document.createElement('canvas');c.width=src.width;c.height=src.height;
+  c.getContext('2d',{willReadFrequently:true}).drawImage(src,0,0);
+  S.auto={};S.scanFrame=null;S.frameNote=null;S.lab=null;S.ruler=[];S.img=c;S.orig=null;S.rect=null;S.autoScale=null;S.quad=[];S.cal=[];S.scale=null;S.frame=[];S.roi=null;S.holes=[];S.torn=false;$('miss').value=0;
+  $('calinfo').innerHTML='<small>Ikke kalibrert.</small>';S.autoSq=null;try{S.autoSq=autoSquare()}catch(e){}
+  fit();draw();update();updateRectUI();autoCalInfo();logAutoCal();msg('Steg 1 (valgfritt): klikk de fire hjørnene av ramma, og trykk «Rett opp bilde». Eller gå rett til steg 2: kalibrer.');
+  if($('usedpi').checked&&+$('dpi').value>0){document.querySelector('input[name=mode][value=roi]').click();msg(`Skala satt fra skannerens oppløsning (${$('dpi').value} dpi) – ingen retting eller kalibrering trengs. Dra et rektangel rundt gruppa.`)}
+  setTimeout(()=>autoPrepare(),30);
+}
+function rotate(cw){
+  if(!S.img)return; const o=S.img,W=o.width,H=o.height;
+  const c=document.createElement('canvas');c.width=H;c.height=W;const x=c.getContext('2d',{willReadFrequently:true});
+  if(cw){x.translate(H,0);x.rotate(Math.PI/2)}else{x.translate(0,W);x.rotate(-Math.PI/2)}
+  x.drawImage(o,0,0);S.img=c;
+  const m=p=>p?(cw?{x:H-p.y,y:p.x}:{x:p.y,y:W-p.x}):p;
+  S.cal=S.cal.map(m);S.frame=S.frame.map(m);S.quad=S.quad.map(m);S.holes=S.holes.map(m);S.ruler=S.ruler.map(m);S.lab=null;S.orig=null;
+  if(S.roi)S.roi={a:m(S.roi.a),b:m(S.roi.b)};
+  fit();draw();update();updateRectUI();
+}
+function frameKey(){return 'brgm.fwmm.'+$('dist').value}
+function rememberedFw(){try{const v=+localStorage.getItem(frameKey());return v>0?v:0}catch(e){return 0}}
+function showFrameInfo(){const v=rememberedFw();$('frameinfo').innerHTML=v?`<small>Husket rammebredde for ${$('dist').value} m: ${f2(v,2)} mm (høyde ${f2(v/((+$('fw').value)/(+$('fh').value)),2)} mm). Gjelder bilder som rettes opp.</small>`:'<small>Ingen husket rammemål for denne avstanden ennå.</small>'}
+/* ---------- automatisk kalibrering mot den svarte firkanten ---------- */
+function autoSquare(){
+  const img=S.img;if(!img)return null;
+  const dist=+$('dist').value,L=+$('sqmm').value||(dist===100?($('stype').value==='norsk'?24.4:25.4):dist===200?50.8:0);if(!L)return null;
+  const W0=img.width,H0=img.height,f=Math.min(1,1000/Math.max(W0,H0)),w=Math.round(W0*f),h=Math.round(H0*f);
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(img,0,0,w,h);
+  const d=x.getImageData(0,0,w,h).data,lum=new Float32Array(w*h);for(let i=0;i<w*h;i++){const j=i*4;lum[i]=0.299*d[j]+0.587*d[j+1]+0.114*d[j+2]}
+  const t=otsu(lum),mask=new Uint8Array(w*h);for(let i=0;i<w*h;i++)mask[i]=lum[i]<t?1:0;
+  const open=(m,W,H,r)=>{const bg=new Uint8Array(W*H);for(let i=0;i<W*H;i++)bg[i]=m[i]?0:1;const D=distTo(bg,W,H),E=new Uint8Array(W*H);for(let i=0;i<W*H;i++)E[i]=D[i]>=r?1:0;const D2=distTo(E,W,H),O=new Uint8Array(W*H);for(let i=0;i<W*H;i++)O[i]=D2[i]<=r?1:0;return O};
+  const comps=(m,W,H)=>{const lb=new Int32Array(W*H),st=new Int32Array(W*H),out=[];let n=0;
+    for(let s0=0;s0<W*H;s0++){if(!m[s0]||lb[s0])continue;let sp=0,x0=1e9,y0=1e9,x1=-1,y1=-1,a=0,bd=false;st[sp++]=s0;lb[s0]=++n;
+      while(sp){const i=st[--sp],xx=i%W,yy=(i/W)|0;a++;if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(yy<y0)y0=yy;if(yy>y1)y1=yy;if(xx===0||yy===0||xx===W-1||yy===H-1)bd=true;
+        if(xx>0&&m[i-1]&&!lb[i-1]){lb[i-1]=n;st[sp++]=i-1}if(xx<W-1&&m[i+1]&&!lb[i+1]){lb[i+1]=n;st[sp++]=i+1}
+        if(yy>0&&m[i-W]&&!lb[i-W]){lb[i-W]=n;st[sp++]=i-W}if(yy<H-1&&m[i+W]&&!lb[i+W]){lb[i+W]=n;st[sp++]=i+W}}
+      out.push({x0,y0,x1,y1,a,bd,id:n})}
+    return {out,lb}};
+  let cand=[];
+  for(const r0 of [2.5,4,6.5]){ // tykkere åpning fjerner pennestreker som henger fast i firkanten
+    const O=open(mask,w,h,r0),{out}=comps(O,w,h);
+    cand=out.filter(q=>{const bw=q.x1-q.x0+1,bh=q.y1-q.y0+1,asp=bw/bh,fill=q.a/(bw*bh);return !q.bd&&asp>0.85&&asp<1.18&&bw>=0.04*w&&bw<=0.5*w&&fill>0.6&&fill<0.88}).sort((a,b)=>a.y0-b.y0);
+    if(cand.length)break}
+  if(!cand.length)return null;
+  const q=cand[0],pad=Math.round(0.12*(q.x1-q.x0+1)/f);
+  const X0=Math.max(0,Math.floor(q.x0/f)-pad),Y0=Math.max(0,Math.floor(q.y0/f)-pad),X1=Math.min(W0,Math.ceil((q.x1+1)/f)+pad),Y1=Math.min(H0,Math.ceil((q.y1+1)/f)+pad),cw=X1-X0,ch=Y1-Y0;
+  const d2=img.getContext('2d').getImageData(X0,Y0,cw,ch).data,m2=new Uint8Array(cw*ch);
+  for(let i=0;i<cw*ch;i++){const j=i*4;m2[i]=(0.299*d2[j]+0.587*d2[j+1]+0.114*d2[j+2])<t?1:0}
+  const Wq=(q.x1-q.x0+1)/f,O2=open(m2,cw,ch,Math.max(2,Math.round(0.08*Wq))),{out:o2}=comps(O2,cw,ch);
+  if(!o2.length)return null;
+  const big=o2.reduce((a,b)=>b.a>a.a?b:a),Wo=big.x1-big.x0+1,Ho=big.y1-big.y0+1;
+  // vinduet: sammenhengende bakgrunn helt innenfor firkantens ramme
+  const bgm=new Uint8Array(cw*ch);for(let y=big.y0;y<=big.y1;y++)for(let xx=big.x0;xx<=big.x1;xx++)bgm[y*cw+xx]=O2[y*cw+xx]?0:1;
+  const {out:bo}=comps(bgm,cw,ch),inner=bo.filter(b=>b.x0>big.x0&&b.x1<big.x1&&b.y0>big.y0&&b.y1<big.y1);
+  const wi=inner.length?inner.reduce((a,b)=>b.a>a.a?b:a):null,Wi=wi?wi.x1-wi.x0+1:0,Hi=wi?wi.y1-wi.y0+1:0; // vinduet er bare en plausibilitetssjekk (kan være delt av en pennestrek)
+  // skala fra ytre mål (K=1,005 halverer restfeilen (±0,3 %) målt på tre skannede HV200-skiver)
+  // kantfitting: sub-piksel posisjon av de fire ytterkantene (halv-nivå mellom papir og svart langs mange profiler, median)
+  const lumAt=(x,y)=>{const j=(y*cw+x)*4;return 0.299*d2[j]+0.587*d2[j+1]+0.114*d2[j+2]};
+  const edgeFit=(horizontal,pos,from,to,dir)=>{ // horizontal: kanten ligger langs x (topp/bunn); pos: omtrentlig koordinat; from..to: langs kanten; dir: +1 = svart ligger i økende retning
+    const m=Math.max(5,Math.round(0.07*Math.min(Wo,Ho))),res=[];
+    for(let u=Math.round(from);u<=Math.round(to);u++){
+      const g=k=>{const p=Math.round(pos)+k*dir; // k<0 utenfor (papir), k>0 innenfor (svart)
+        const x=horizontal?u:p,y=horizontal?p:u;return (x<0||y<0||x>=cw||y>=ch)?null:lumAt(x,y)};
+      const out=[],inn=[];for(let k=-m;k<=-Math.ceil(m/2);k++){const v=g(k);if(v!=null)out.push(v)}for(let k=Math.ceil(m/2);k<=m;k++){const v=g(k);if(v!=null)inn.push(v)}
+      if(out.length<2||inn.length<2)continue;out.sort((a,b)=>a-b);inn.sort((a,b)=>a-b);const pp=out[out.length>>1],kk=inn[inn.length>>1];if(pp-kk<60)continue;
+      const h=(pp+kk)/2;let prev=g(m),found=null; // søk innenfra og utover: første sted der det blir lysere enn halv-nivå (ringer rett utenfor kanten forstyrrer da ikke)
+      for(let k=m-1;k>=-m;k--){const v=g(k);if(v==null||prev==null){prev=v;continue}if(prev<h&&v>=h){found=k+1-(h-prev)/(v-prev);break}prev=v}
+      if(found!=null)res.push(Math.round(pos)+found*dir)}
+    if(res.length<10)return null;res.sort((a,b)=>a-b);return res[res.length>>1]};
+  let Wf=null,Hf=null;
+  {const xl=edgeFit(false,big.x0,big.y0+0.12*Ho,big.y0+0.5*Ho,1),xr=edgeFit(false,big.x1+1,big.y0+0.12*Ho,big.y0+0.5*Ho,-1),
+        yt=edgeFit(true,big.y0,big.x0+0.25*Wo,big.x1-0.25*Wo,1),yb=edgeFit(true,big.y1+1,big.x0+0.25*Wo,big.x1-0.25*Wo,-1);
+   if(xl!=null&&xr!=null&&yt!=null&&yb!=null){Wf=Math.abs(xr-xl);Hf=Math.abs(yb-yt);if(Math.abs(Wf/Wo-1)>0.08||Math.abs(Hf/Ho-1)>0.08){Wf=Hf=null}}}
+  const Wm=Wf!=null?Wf:Wo,Hm=Hf!=null?Hf:Ho,K=Wf!=null?1:1.0025;
+  const sx=L/(Wm*K),sy=L/(Hm*K),sm=(sx+sy)/2,spread=Math.abs(sx-sy)/sm,wOnly=Wf!=null&&spread>0.015,s=wOnly?sx:sm, // ringer som tangerer nedre kant gjør høyden usikker: bruk da bare bredden
+  rw=(Wi/Wo+Hi/Ho)/2,rat=(!Wi||(rw>0.40&&rw<0.62))?0:0.02; // vinduet er upålitelig som mål; bare plausibilitetssjekk
+  const u=Math.max(wOnly?0.012:spread,rat);
+  return {s,sx,sy,spread,rat,u,Wo:+Wm.toFixed(1),Ho:+Hm.toFixed(1),sub:Wf!=null,Wi,Hi,L,box:{x0:X0+big.x0,y0:Y0+big.y0,x1:X0+big.x1+1,y1:Y0+big.y1+1}};
+}
+function autoCalInfo(){
+  const el=$('autocal');if(!el)return;const a=S.autoSq;
+  if(!a){el.innerHTML=S.img?'<small class="warn">Fant ikke den svarte firkanten automatisk – kalibrer for hånd.</small>':'';return}
+  if(a.u>=0.03&&S.scaleSrc!=='sq'){const c=calCheck();
+    el.innerHTML=`<div style="border-left:4px solid #9aa4af;padding:2px 6px;margin:4px 0"><small><b>Firkantmåling mislyktes – ikke brukt</b><br>Appen fant ikke en ren firkant (bredde og høyde ble ${f2(a.Wo,0)}×${f2(a.Ho,0)} px, forskjell ${f2(a.spread*100,0)} %). Det påvirker ikke målingen: skalaen kommer fra ${c?c.src:'valgt metode'}. Tallet ±${f2(a.u*100,1)} % er målefeilen til denne firkantmålingen, ikke til resultatet ditt.</small></div>`;return}
+  const col=a.u<0.015?'#1b8a3b':a.u<0.03?'#b7791f':'#c0392b',txt=a.u<0.015?'god':a.u<0.03?'middels':'usikker';
+  let h=`<div style="border-left:4px solid ${col};padding:2px 6px;margin:4px 0"><small><b style="color:${col}">Firkantmåling: ${f2(a.s,4)} mm/px ±${f2(a.u*100,1)} % (${txt})</b><br>Firkant ${a.L} mm: ${a.Wo}×${a.Ho} px ytre, ${a.Wi}×${a.Hi} px vindu. Forskjell x/y: ${f2(a.spread*100,2)} %.`;
+  if(a.u>=0.03)h+=' Stor forskjell: bildet er trolig ikke rettet opp, eller firkanten er skjev. Rett opp bildet eller kalibrer for hånd.';
+  const ref=[];if($('usedpi').checked&&+$('dpi').value>0&&!S.rect)ref.push(['skannerens dpi',25.4/+$('dpi').value]);if(S.autoScale)ref.push(['husket ramme',S.autoScale]);if(S.rect&&S.nomScale)ref.push(['rammens mål',S.nomScale]);
+  for(const [n,v] of ref)h+=`<br>Kontroll mot ${n}: ${f2((a.s/v-1)*100,2)} %`;
+  el.innerHTML=h+'</small></div>';
+}
+function logAutoCal(){ // loggfører avviket mot skannerens dpi, slik at man ser om skalaen er stabil over flere skiver
+  const a=S.autoSq;if(!a||!$('usedpi').checked||S.rect||!(+$('dpi').value>0))return;
+  try{const k='brgm.autocalLog',L=JSON.parse(localStorage.getItem(k)||'[]');L.push(+(a.s/(25.4/+$('dpi').value)-1).toFixed(5));while(L.length>20)L.shift();localStorage.setItem(k,JSON.stringify(L));
+    if(L.length>=3){const m=L.reduce((x,y)=>x+y,0)/L.length,sd=Math.sqrt(L.reduce((x,y)=>x+(y-m)**2,0)/L.length);$('autocal').insertAdjacentHTML('beforeend',`<small>Skanner mot firkant, siste ${L.length}: snitt ${f2(m*100,2)} % ±${f2(sd*100,2)} %.</small>`)}}catch(e){}
+}
+function autoCalibrate(){S.autoSq=autoSquare();update();autoCalInfo();logAutoCal()}
+function recal(){
+  if(S.cal.length>=2){
+    const px=Math.hypot(S.cal[0].x-S.cal[1].x,S.cal[0].y-S.cal[1].y), mm=+$('calmm').value;
+    if(px<2||!(mm>0)){S.scale=null;return}
+    S.scale=mm/px;S.scaleSrc='man';
+    $('calinfo').innerHTML=`<small>${f2(S.scale,4)} mm/piksel (${f2(25.4/S.scale,0)} dpi). Kulehull ≈ ${f2(+$('dia').value/S.scale,1)} px.</small>`;
+    if(S.rect){ // rettet bilde: huskes som rammemål, slik at neste bilde slipper kalibrering
+      const a=(+$('fw').value)/(+$('fh').value),w=S.scale*S.rect.Wo;
+      try{localStorage.setItem(frameKey(),String(S.rect.swapped?w*a:w))}catch(e){}
+      showFrameInfo()}
+    return}
+  if($('usedpi').checked&&!S.rect&&+$('dpi').value>0){S.scale=25.4/+$('dpi').value;S.scaleSrc='dpi';
+    $('calinfo').innerHTML=`<small>Skala fra skannerens oppløsning: ${f2(S.scale,4)} mm/piksel (${$('dpi').value} dpi). Kulehull ≈ ${f2(+$('dia').value/S.scale,1)} px.</small>`;return}
+  if(S.rect&&S.nomScale&&S.autoSq&&S.autoSq.s>0&&S.autoSq.u<0.015&&+$('dist').value===100&&$('stype').value==='norsk'&&Math.abs(S.autoSq.s/S.nomScale-1)>0.01){S.scale=S.autoSq.s;S.scaleSrc='sq'; // norske 100 m-skiver: klubbens utskrifter avviker fra rammemålet, firkanten (24,4 mm) er mer pålitelig
+    $('calinfo').innerHTML=`<small>Skala ${f2(S.scale,4)} mm/piksel fra firkanten (24,4 mm); rammen avviker ${f2((S.nomScale/S.autoSq.s-1)*100,1)} %. Kulehull ≈ ${f2(+$('dia').value/S.scale,1)} px.</small>`;return}
+  if(S.autoScale){S.scale=S.autoScale;S.scaleSrc='frame';
+    $('calinfo').innerHTML=`<small>Skala ${f2(S.scale,4)} mm/piksel fra husket rammemål. Kulehull ≈ ${f2(+$('dia').value/S.scale,1)} px. Kalibrer på nytt hvis det ikke stemmer.</small>`;return}
+  if(S.rect&&S.nomScale){S.scale=S.nomScale;S.scaleSrc='frame';$('calinfo').innerHTML=`<small>Skala ${f2(S.scale,4)} mm/piksel fra rammens mål (${$('fw').value}×${$('fh').value} mm, senterlinje). Kulehull ≈ ${f2(+$('dia').value/S.scale,1)} px. Firkanten brukes som kontroll.</small>`;return}
+  if(S.autoSq&&S.autoSq.s>0){S.scale=S.autoSq.s;S.scaleSrc='sq';
+    $('calinfo').innerHTML=`<small>Skala ${f2(S.scale,4)} mm/piksel (${f2(25.4/S.scale,0)} dpi) fra firkanten, automatisk. Kulehull ≈ ${f2(+$('dia').value/S.scale,1)} px.</small>`;
+    return}
+  S.scale=null;S.scaleSrc=null;$('calinfo').innerHTML='<small>Ikke kalibrert.</small>'
+}
+function calSources(){
+  const L=[],dpi=+$('dpi').value;
+  if(S.cal.length>=2){const px=Math.hypot(S.cal[0].x-S.cal[1].x,S.cal[0].y-S.cal[1].y),mm=+$('calmm').value;if(px>=2&&mm>0)L.push({k:'man',n:'manuell kalibrering',s:mm/px})}
+  if($('usedpi').checked&&!S.rect&&dpi>0)L.push({k:'dpi',n:`skannerens oppløsning (${dpi} dpi)`,s:25.4/dpi});
+  if(S.rect&&S.nomScale)L.push({k:'frame',n:'rammens mål',s:S.nomScale});
+  else if(S.autoScale)L.push({k:'frame',n:'husket rammemål',s:S.autoScale});
+  else if($('usedpi').checked&&S.scanFrame>0)L.push({k:'frame',n:'rammens mål (målt i skanningen)',s:S.scanFrame});
+  if(S.autoSq&&S.autoSq.s>0&&S.autoSq.u<0.02)L.push({k:'sq',n:'firkanten',s:S.autoSq.s,u:S.autoSq.u});
+  return L}
+function calCheck(){
+  if(!S.img||!S.scale)return null;
+  const n100=+$('dist').value===100&&$('stype').value==='norsk',L=calSources(),key=S.scaleSrc;
+  let ch=L.find(o=>o.k===key)||L.find(o=>Math.abs(o.s/S.scale-1)<1e-9);
+  if(!ch)ch=key==='sq'&&S.autoSq?{n:'firkanten',k:'sq',s:S.scale,u:S.autoSq.u}:{n:'beregnet skala',k:'?',s:S.scale};
+  const oth=L.filter(o=>o.k!==ch.k),rows=[],skipped=[];
+  if(S.autoSq&&ch.k!=='sq'&&!L.some(o=>o.k==='sq'))skipped.push(`firkanten ikke brukt (usikker ±${f2(S.autoSq.u*100,1)} %)`);
+  const base={ch,rows,skipped,src:ch.n};
+  if(!oth.length)return{...base,lv:'y',t:`Skala fra ${ch.n} – ingen uavhengig kontroll. Kontroller med linjal på en kjent avstand, eller bruk flatbedskanner.`};
+  let lv=0;const parts=[];
+  oth.forEach(o=>{const d=(o.s/S.scale-1)*100,ad=Math.abs(d),tol=(n100&&o.k==='frame')?[5,7]:[1.2,2.5],l=ad<=tol[0]?0:ad<=tol[1]?1:2,txt=`${o.n} ${d>0?'+':d<0?'−':''}${f2(ad,1)} %`;
+    lv=Math.max(lv,l);parts.push(txt);rows.push({l,txt,lim:`(grense ±${f2(tol[0],1)} %, kritisk ±${f2(tol[1],1)} %)`})});
+  {const ds=oth.map(o=>Math.abs(o.s/S.scale-1)*100),tl=oth.map(o=>(n100&&o.k==='frame')?5:1.2);
+   if(lv===1&&ds.some((d,i)=>d<=tl[i])&&ds.every(d=>d<=2.5)){lv=0;parts.push('to av tre kilder stemmer; avviket skyldes trolig trykkfeil på skiven');rows.note='to av tre kilder stemmer; avviket skyldes trolig trykkfeil på skiven'}}
+  if(ch.k==='sq'&&ch.u>0.01){lv=Math.max(lv,ch.u>=0.03?2:1);const s=`firkantens målusikkerhet ±${f2(ch.u*100,1)} %`;parts.push(s);skipped.push(s)}
+  const own=n100&&ch.k==='sq'?' (norske 100 m-rammer er ofte trykt 2–4 % små, firkanten brukes)':'';
+  return lv===0?{...base,lv:'g',own,t:`Skala fra ${ch.n}; kontroll: ${parts.join(', ')}.${own}`}
+    :lv===1?{...base,lv:'y',own,t:`Skala fra ${ch.n}; kontrollen avviker litt: ${parts.join(', ')}. Sjekk at ramme/firkant ble funnet riktig.${own}`}
+    :{...base,lv:'r',own,t:`Skala fra ${ch.n}, men kontrollen avviker: ${parts.join(', ')}. Sjekk ramme, firkant og at bildet er rettet opp før du legger i tabell.`}}
+function renderCalBadge(){const el=$('calbadge');if(!el)return;const c=calCheck();
+  if(!c){el.innerHTML='';return}
+  const ic=['✓','⚠','✗'],cl=['#14602b','#7a5600','#a32217'];
+  let b=`<div class="calb ${c.lv}"><b>${c.lv==='g'?'✓ Kalibrering OK':c.lv==='y'?'⚠ Kalibrering: kontroller':'✗ Kalibrering usikker'}</b><br>Metode: <b>${c.src}</b> – ${f2(S.scale,4)} mm/px`;
+  if(!c.rows.length)b+='<br>Ingen uavhengig kontroll. Kontroller med linjal på en kjent avstand, eller bruk flatbedskanner.';
+  c.rows.forEach(r=>{b+=`<br><span style="color:${cl[r.l]}"><b>${ic[r.l]}</b></span> Kontroll mot ${r.txt} <small>${r.lim}</small>`});
+  if(c.rows.note)b+=`<br><small>${c.rows.note}</small>`;
+  c.skipped.forEach(s=>{b+=`<br><small>· ${s}</small>`});
+  if(c.own)b+=`<br><small>${c.own.trim().replace(/^\(|\)$/g,'')}</small>`;
+  if(c.lv==='r')b+='<br>Sjekk ramme, firkant og at bildet er rettet opp før du legger i tabell.';
+  el.innerHTML=b+'</div>'}
+function renderSteps(){
+  const el=$('steps');if(!el)return;
+  if(!S.img){el.innerHTML='<small>Åpne et bilde – ramme, merkelapp, retting og skala gjøres automatisk.</small>';return}
+  const A=S.auto||{},row=(ok,txt)=>`<div style="margin:1px 0"><b style="color:${ok===true?'#1b8a3b':ok===false?'#c0392b':ok==='y'?'#b7791f':'#7a8591'}">${ok===true?'✓':ok===false?'✗':ok==='y'?'⚠':'·'}</b> ${txt}</div>`;
+  let h='';
+  h+=row(A.frame===undefined?null:A.frame?true:(S.rect?true:false),A.frame===undefined?'Ramme: venter …':A.frame?'Ramme funnet automatisk':S.rect?'Ramme: rettet for hånd':'Ramme ikke funnet – klikk hjørnene under «Overstyr automatikk»');
+  const ln=$('rname').value.trim();
+  h+=row(A.label===undefined?null:A.label?true:(ln?true:false),A.label===undefined?'Merkelapp: venter …':A.label?`Merkelapp lest: <b>${ln}</b>`:ln?`Merkelapp: <b>${ln}</b> (skrevet for hånd)`:'Merkelapp ikke lest – skriv navn for hånd');
+  h+=row(S.rect?true:A.skip?null:false,S.rect?'Bildet rettet opp':A.skip?'Retting hoppet over (skanner)':'Bildet er ikke rettet opp');
+  if(S.scale){const cc=calCheck();
+    h+=row(cc.lv==='g'?true:cc.lv==='r'?false:'y',`Skala <b>${f2(S.scale,4)}</b> mm/px fra <b>${cc.src}</b>${cc.lv==='g'?'':' – se kalibreringsstatus'}`)}
+  else h+=row(false,'Ikke kalibrert – bruk «Overstyr automatikk → Kalibrering»');
+  if(S.tiffInfo&&S.dpiAuto)h+=row(null,S.tiffInfo);
+  h+=S.holes.length?row(true,`${S.holes.length} hull satt – kontroller og dra markørene ved behov`):row(null,S.scale?'<b>Neste:</b> velg «Søkeområde», dra rundt hele gruppa. Hull finnes automatisk.':'Neste: kalibrer, deretter søkeområde');
+  el.innerHTML=h}
+function update(){recal();renderRes();renderSteps();renderCalBadge();if(typeof rulerInfo==='function')rulerInfo();draw()}
+
+/* ---------- automatisk rammegjenkjenning ---------- */
+function autoFrame(){
+  const img=S.img;if(!img)return null;
+  const W0=img.width,H0=img.height,f=Math.min(1,1400/Math.max(W0,H0)),w=Math.round(W0*f),h=Math.round(H0*f);
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(img,0,0,w,h);
+  const d=x.getImageData(0,0,w,h).data,lum=new Float32Array(w*h);for(let i=0;i<w*h;i++){const j=i*4;lum[i]=0.299*d[j]+0.587*d[j+1]+0.114*d[j+2]}
+  // mørke linjepiksler: lokalt mørkere enn omgivelsene (integralbilde)
+  const I=new Float64Array((w+1)*(h+1));for(let yy=0;yy<h;yy++){let r=0;for(let xx=0;xx<w;xx++){r+=lum[yy*w+xx];I[(yy+1)*(w+1)+xx+1]=I[yy*(w+1)+xx+1]+r}}
+  const R=Math.max(8,Math.round(0.012*Math.max(w,h))),mask=new Uint8Array(w*h);
+  for(let yy=0;yy<h;yy++){const y0=Math.max(0,yy-R),y1=Math.min(h,yy+R+1);for(let xx=0;xx<w;xx++){const x0=Math.max(0,xx-R),x1=Math.min(w,xx+R+1);
+    const m=(I[y1*(w+1)+x1]-I[y0*(w+1)+x1]-I[y1*(w+1)+x0]+I[y0*(w+1)+x0])/((x1-x0)*(y1-y0));
+    if(lum[yy*w+xx]<m-28&&lum[yy*w+xx]<150)mask[yy*w+xx]=1}}
+  const pts=[];for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++)if(mask[yy*w+xx])pts.push(xx,yy);
+  const NP=pts.length/2;if(NP<500)return null;
+  // Hough for nesten vannrette (fam 0) og nesten loddrette (fam 1) linjer
+  const TH=[],TMAX=22,TS=0.5;for(let a=-TMAX;a<=TMAX+1e-9;a+=TS)TH.push(a*Math.PI/180);
+  const diag=Math.ceil(Math.hypot(w,h)),NR=2*diag+1,peaks=[[],[]];
+  for(let fam=0;fam<2;fam++){
+    const acc=new Uint32Array(TH.length*NR),cs=TH.map(Math.cos),sn=TH.map(Math.sin);
+    for(let k=0;k<NP;k++){const px=pts[2*k],py=pts[2*k+1];
+      for(let a=0;a<TH.length;a++){const rho=fam===0?(-px*sn[a]+py*cs[a]):(px*cs[a]+py*sn[a]);acc[a*NR+Math.round(rho)+diag]++}}
+    // glatt langs rho (±1) og velg topper med undertrykking
+    const cand=[];for(let a=0;a<TH.length;a++)for(let r=1;r<NR-1;r++){const v=acc[a*NR+r-1]+acc[a*NR+r]+acc[a*NR+r+1];if(v>0.12*Math.min(w,h))cand.push([v,a,r-diag])}
+    cand.sort((p,q)=>q[0]-p[0]);
+    for(const [v,a,r] of cand){if(peaks[fam].length>=9)break;if(peaks[fam].some(q=>Math.abs(q.rho-r)<0.012*Math.max(w,h)&&Math.abs(q.th-TH[a])<4*Math.PI/180))continue;peaks[fam].push({v,th:TH[a],rho:r,fam})}}
+  const near=(l,px,py)=>{const dd=l.fam===0?(-px*Math.sin(l.th)+py*Math.cos(l.th)-l.rho):(px*Math.cos(l.th)+py*Math.sin(l.th)-l.rho);return dd};
+  // forbedre hver linje med minste kvadraters tilpasning til nære linjepiksler
+  const refine=l=>{for(let it=0;it<3;it++){let n=0,sx=0,sy=0,sxx=0,sxy=0,syy=0;
+      for(let k=0;k<NP;k++){const px=pts[2*k],py=pts[2*k+1];if(Math.abs(near(l,px,py))<=4){n++;sx+=px;sy+=py;sxx+=px*px;sxy+=px*py;syy+=py*py}}
+      if(n<20)return l;const mx=sx/n,my=sy/n,cxx=sxx/n-mx*mx,cxy=sxy/n-mx*my,cyy=syy/n-my*my,ang=0.5*Math.atan2(2*cxy,cxx-cyy); // hovedretning
+      let dx=Math.cos(ang),dy=Math.sin(ang);
+      if(l.fam===0){if(dx<0){dx=-dx;dy=-dy}l.th=Math.atan2(dy,dx);l.rho=-mx*Math.sin(l.th)+my*Math.cos(l.th)}
+      else{if(dy<0){dx=-dx;dy=-dy}l.th=Math.atan2(-dx,dy);l.rho=mx*Math.cos(l.th)+my*Math.sin(l.th)}}return l};
+  peaks[0].forEach(refine);peaks[1].forEach(refine);
+  const inter=(a,b)=>{ // a: vannrett (−x sinθa + y cosθa = ρa), b: loddrett (x cosθb + y sinθb = ρb)
+    const A=-Math.sin(a.th),B=Math.cos(a.th),C=Math.cos(b.th),D=Math.sin(b.th),det=A*D-B*C;if(Math.abs(det)<1e-6)return null;
+    return {x:(a.rho*D-B*b.rho)/det,y:(A*b.rho-C*a.rho)/det}};
+  const cover=(p,q)=>{let ok=0,n=60;for(let i=0;i<n;i++){const t=0.03+0.94*i/(n-1),px=p.x+(q.x-p.x)*t,py=p.y+(q.y-p.y)*t;let hit=false;
+      for(let dy=-4;dy<=4&&!hit;dy++)for(let dx=-4;dx<=4;dx++){const xx=Math.round(px)+dx,yy=Math.round(py)+dy;if(xx>=0&&yy>=0&&xx<w&&yy<h&&mask[yy*w+xx]){hit=true;break}}
+      if(hit)ok++}return ok/n};
+  const ratios=[89.8/120.8,1],fit=A=>Math.min(...ratios.map(r=>Math.min(Math.abs(Math.log(A/r)),Math.abs(Math.log(A*r)))));
+  S._afpk=peaks;S._afcover=cover;
+  let best=null;const H=peaks[0],V=peaks[1];
+  for(let i=0;i<H.length;i++)for(let j=i+1;j<H.length;j++)for(let k=0;k<V.length;k++)for(let l=k+1;l<V.length;l++){
+    const top=H[i].rho<H[j].rho?H[i]:H[j],bot=top===H[i]?H[j]:H[i];
+    if(Math.abs(top.th-bot.th)>7*Math.PI/180)continue;
+    const le=V[k].rho<V[l].rho?V[k]:V[l],ri=le===V[k]?V[l]:V[k];if(Math.abs(le.th-ri.th)>7*Math.PI/180)continue;
+    const q=[inter(top,le),inter(top,ri),inter(bot,ri),inter(bot,le)];if(q.some(p=>!p))continue;
+    const dd=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),ww=(dd(q[0],q[1])+dd(q[3],q[2]))/2,hh=(dd(q[1],q[2])+dd(q[0],q[3]))/2;
+    if(ww<0.3*Math.min(w,h)||hh<0.3*Math.min(w,h))continue;
+    const A=ww/hh;if(fit(A)>0.12)continue;
+    if(q.some(p=>p.x<-0.02*w||p.x>1.02*w||p.y<-0.02*h||p.y>1.02*h))continue;
+    const cv=[cover(q[0],q[1]),cover(q[1],q[2]),cover(q[2],q[3]),cover(q[3],q[0])],cs=cv.slice().sort((a,b)=>a-b),mn=cs[0],mn2=cs[1],mean=cv.reduce((a,b)=>a+b,0)/4; // én side kan være delvis skjult av merkelappen
+    const score=mean+0.5*mn2+0.2*mn-fit(A)*6+0.05*Math.log(ww*hh/(w*h));
+    if(!best||score>best.score)best={score,q,cv,mean,mn,mn2,A};
+  }
+  S._afdbg=best;
+  if(!best||best.mean<0.8||best.mn2<0.65||best.mn<0.3)return null;
+  return {quad:best.q.map(p=>({x:p.x/f,y:p.y/f})),conf:best.mean,min:best.mn,aspect:best.A};
+}
+function scanFrameRect(quad){ // skann uten retting: ramma som akse-parallelt rektangel (bare når skiva ligger tilnærmet rett), slik at straff for skudd utenfor kan regnes
+  const q=quad.slice().sort((p,r)=>p.y-r.y),top=q.slice(0,2).sort((p,r)=>p.x-r.x),bot=q.slice(2).sort((p,r)=>p.x-r.x),[tl,tr]=top,[bl,br]=bot;
+  const ang=Math.abs(Math.atan2(tr.y-tl.y,tr.x-tl.x))*180/Math.PI,ang2=Math.abs(Math.atan2(br.y-bl.y,br.x-bl.x))*180/Math.PI;
+  if(Math.max(ang,ang2)>2){S.frame=[];S.frameNote='Skiva ligger skjevt i skanneren (over 2°): ramma er ikke satt. Rett opp via «Overstyr automatikk» for å få straff for skudd utenfor.';return}
+  const w=((tr.x-tl.x)+(br.x-bl.x))/2,h=((bl.y-tl.y)+(br.y-tr.y))/2,cx=(tl.x+tr.x+bl.x+br.x)/4,cy=(tl.y+tr.y+bl.y+br.y)/4;
+  S.frame=[{x:cx-w/2,y:cy-h/2},{x:cx+w/2,y:cy+h/2}];S.frameNote=null}
+async function autoPrepare(){ // hele forberedelsen i riktig rekkefølge: ramme -> merkelapp (OCR) -> retting -> kalibrering
+  const img=S.img;if(!img)return;
+  let a=null;try{a=autoFrame()}catch(e){}
+  S.auto={frame:!!a,skip:!!$('usedpi').checked};renderSteps();
+  const steps=[];
+  if(a){ // merkelappen sitter rett under ramma, midt på
+    const q=a.quad,P=(u,v)=>({x:q[0].x+(q[1].x-q[0].x)*u+(q[3].x-q[0].x)*v,y:q[0].y+(q[1].y-q[0].y)*u+(q[3].y-q[0].y)*v});
+    const c=[P(0.05,0.92),P(0.95,0.92),P(0.95,1.5),P(0.05,1.5)],xs=c.map(p=>p.x),ys=c.map(p=>p.y);
+    const X0=Math.max(0,Math.min(...xs)),Y0=Math.max(0,Math.min(...ys)),X1=Math.min(img.width,Math.max(...xs)),Y1=Math.min(img.height,Math.max(...ys));
+    if(X1-X0>40&&Y1-Y0>20){S.lab={a:{x:X0,y:Y0},b:{x:X1,y:Y1}};draw();
+      $('labinfo').textContent='Leser merkelappen automatisk …';msg('Steg 1: ramma funnet. Leser merkelappen …');
+      let ok=false;try{ok=await readLabel(true)}catch(e){}
+      if(S.img!==img)return; // nytt bilde lastet imens
+      S.auto.label=ok;steps.push(ok?`merkelapp lest (${$('rname').value})`:'merkelapp ikke lest');S.lab=null}
+    if(!$('usedpi').checked){S.quad=a.quad;rectify();steps.push('bildet rettet opp');
+      if(S.scale)steps.push(`skala ${f2(S.scale,4)} mm/px`+(S.autoSq&&S.scale?`, firkant-kontroll ${f2((S.autoSq.s/S.scale-1)*100,1)} % ±${f2(S.autoSq.u*100,1)} %`:''))}
+    else{steps.push('skanner: ingen retting');try{const fw=+$('fw').value,fh=+$('fh').value,g=quadGeometry(a.quad,fw/fh),d=(u,v)=>Math.hypot(u.x-v.x,u.y-v.y),e=(d(g.q[0],g.q[1])+d(g.q[3],g.q[2]))/2;S.scanFrame=(g.swapped?fh:fw)/e;scanFrameRect(a.quad)}catch(_){S.scanFrame=null}}
+    msg('Automatisk gjennomført: ramme funnet, '+steps.join(', ')+'. Kontroller, dra et rektangel rundt gruppa og juster markørene.');
+    if(S.scale&&!$('usedpi').checked)document.querySelector('input[name=mode][value=roi]').click();
+    update();$('ovr').open=!(S.auto.label&&S.scale);draw();
+  }else if(!$('usedpi').checked){S.auto.label=false;$('ovr').open=true;renderSteps();msg('Fant ikke ramma automatisk. Klikk de fire hjørnene for hånd (eller bruk «Merkelapp» og «Kalibrer»).')}
+}
+function autoRectify(manual){
+  if(!S.img||S.orig)return false;
+  let a=null;try{a=autoFrame()}catch(e){}
+  if(!a){if(manual)msg('Fant ikke ramma automatisk. Klikk de fire hjørnene for hånd.');return false}
+  S.quad=a.quad;rectify();
+  const q=` Skala ${f2(S.scale||0,4)} mm/px fra rammen.`+(S.autoSq&&S.scale?` Kontroll mot firkanten: ${f2((S.autoSq.s/S.scale-1)*100,1)} % (usikkerhet ±${f2(S.autoSq.u*100,1)} %).`:'');
+  msg(`Automatisk: ramma funnet (treff ${Math.round(a.conf*100)} %), bildet rettet opp.${q} Kontroller at ramma ligger riktig, dra så et rektangel rundt gruppa. «Angre oppretting» hvis ramma ble feil.`);
+  return true;
+}
+/* ---------- perspektivretting ---------- */
+function solveH(dst,src){ // (u,v) i resultatbildet -> (x,y) i originalen
+  const A=[],b=[];
+  for(let i=0;i<4;i++){const [u,v]=dst[i],[x,y]=src[i];
+    A.push([u,v,1,0,0,0,-x*u,-x*v]);b.push(x);
+    A.push([0,0,0,u,v,1,-y*u,-y*v]);b.push(y)}
+  const n=8;
+  for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;
+    [A[c],A[p]]=[A[p],A[c]];[b[c],b[p]]=[b[p],b[c]];
+    for(let r=c+1;r<n;r++){const f=A[r][c]/A[c][c];for(let k=c;k<n;k++)A[r][k]-=f*A[c][k];b[r]-=f*b[c]}}
+  const h=new Array(n);
+  for(let r=n-1;r>=0;r--){let t=b[r];for(let k=r+1;k<n;k++)t-=A[r][k]*h[k];h[r]=t/A[r][r]}
+  return h;
+}
+function quadGeometry(quad,aspect){
+  let q=quad.slice();
+  const area=q.reduce((a,p,i)=>{const n=q[(i+1)%4];return a+(p.x*n.y-n.x*p.y)},0);
+  if(area<0)q=[q[0],q[3],q[2],q[1]];            // sørg for samme omløpsretning
+  const d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  const e01=(d(q[0],q[1])+d(q[3],q[2]))/2, e12=(d(q[1],q[2])+d(q[0],q[3]))/2;
+  const A1=e01/e12;
+  const ratio=Math.abs(Math.log(A1/aspect))<=Math.abs(Math.log(A1*aspect))?aspect:1/aspect; // bredde/høyde i resultatet
+  let Wo=Math.round(e01),Ho=Math.round(Wo/ratio);
+  const mx=4000;if(Math.max(Wo,Ho)>mx){const f=mx/Math.max(Wo,Ho);Wo=Math.round(Wo*f);Ho=Math.round(Ho*f)}
+  return {q,Wo,Ho,swapped:ratio!==aspect};
+}
+function rectify(){
+  if(!S.img||S.quad.length<4)return msg('Klikk først alle fire hjørnene av ramma.');
+  const fw=+$('fw').value,fh=+$('fh').value;
+  if(!(fw>0&&fh>0))return msg('Fyll inn rammens bredde og høyde (bare forholdet brukes).');
+  {const Q=S.quad.map(p=>[p.x,p.y]),dd=(i,j)=>Math.hypot(Q[i][0]-Q[j][0],Q[i][1]-Q[j][1]);
+   // hjørnene kan være klikket i vilkårlig rekkefølge fra et hjørne: finn de fire sidene via konveks rekkefølge
+   const cx=Q.reduce((a,p)=>a+p[0],0)/4,cy=Q.reduce((a,p)=>a+p[1],0)/4,o=Q.slice().sort((a,b)=>Math.atan2(a[1]-cy,a[0]-cx)-Math.atan2(b[1]-cy,b[0]-cx));
+   const L=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),A=(L(o[0],o[1])+L(o[3],o[2]))/(L(o[1],o[2])+L(o[0],o[3]));
+   const fit=r=>Math.min(Math.abs(Math.log(A/r)),Math.abs(Math.log(A*r))),ratios={'100':89.8/120.8,'200':1},cur=$('dist').value;
+   const other=cur==='100'?'200':cur==='200'?'100':null;
+   if(other&&fit(ratios[cur])>fit(ratios[other])+0.08){
+     $('dist').value=other;$('dist').onchange();
+     S._distAuto=`Avstanden ble satt til ${other} m fordi rammen du klikket har form som en ${other} m-skive.`;
+     return rectify();
+   }}
+  const {q,Wo,Ho,swapped}=quadGeometry(S.quad,fw/fh);
+  const hh=solveH([[0,0],[Wo,0],[Wo,Ho],[0,Ho]],q.map(p=>[p.x,p.y]));
+  const src=S.img,sw=src.width,sh=src.height,sd=src.getContext('2d').getImageData(0,0,sw,sh).data;
+  // invers: kildebilde -> rettet plan
+  const M=[[hh[0],hh[1],hh[2]],[hh[3],hh[4],hh[5]],[hh[6],hh[7],1]];
+  const det=M[0][0]*(M[1][1]*M[2][2]-M[1][2]*M[2][1])-M[0][1]*(M[1][0]*M[2][2]-M[1][2]*M[2][0])+M[0][2]*(M[1][0]*M[2][1]-M[1][1]*M[2][0]);
+  const Mi=[[M[1][1]*M[2][2]-M[1][2]*M[2][1],M[0][2]*M[2][1]-M[0][1]*M[2][2],M[0][1]*M[1][2]-M[0][2]*M[1][1]],
+            [M[1][2]*M[2][0]-M[1][0]*M[2][2],M[0][0]*M[2][2]-M[0][2]*M[2][0],M[0][2]*M[1][0]-M[0][0]*M[1][2]],
+            [M[1][0]*M[2][1]-M[1][1]*M[2][0],M[0][1]*M[2][0]-M[0][0]*M[2][1],M[0][0]*M[1][1]-M[0][1]*M[1][0]]].map(r=>r.map(v=>v/det));
+  const toDst=(x,y)=>{const d=Mi[2][0]*x+Mi[2][1]*y+Mi[2][2];return [(Mi[0][0]*x+Mi[0][1]*y+Mi[0][2])/d,(Mi[1][0]*x+Mi[1][1]*y+Mi[1][2])/d,d]};
+  // Hele bildet beholdes (ikke beskåret): finn utstrekningen av kildebildet i det rettede planet, med begrenset marg
+  let m=0.9*Math.max(Wo,Ho),minU,maxU,minV,maxV;
+  for(let it=0;it<12;it++){
+    minU=0;maxU=Wo;minV=0;maxV=Ho;
+    for(const [x,y] of [[0,0],[sw,0],[sw,sh],[0,sh]]){const [u,v,d]=toDst(x,y);
+      if(d>0&&isFinite(u)&&isFinite(v)){minU=Math.min(minU,u);maxU=Math.max(maxU,u);minV=Math.min(minV,v);maxV=Math.max(maxV,v)}else{minU=-m;maxU=Wo+m;minV=-m;maxV=Ho+m}}
+    minU=Math.floor(Math.max(minU,-m));maxU=Math.ceil(Math.min(maxU,Wo+m));minV=Math.floor(Math.max(minV,-m));maxV=Math.ceil(Math.min(maxV,Ho+m));
+    if((maxU-minU)*(maxV-minV)<=12e6&&Math.max(maxU-minU,maxV-minV)<=5000)break;
+    m*=0.8}
+  const Wc=maxU-minU,Hc=maxV-minV;
+  const out=document.createElement('canvas');out.width=Wc;out.height=Hc;
+  const octx=out.getContext('2d',{willReadFrequently:true}),od=octx.createImageData(Wc,Hc),o=od.data;
+  for(let yy=0;yy<Hc;yy++)for(let xx=0;xx<Wc;xx++){
+    const u=xx+minU,v=yy+minV;
+    const dn=hh[6]*u+hh[7]*v+1,x=(hh[0]*u+hh[1]*v+hh[2])/dn,y=(hh[3]*u+hh[4]*v+hh[5])/dn;
+    const oi=(yy*Wc+xx)*4;
+    if(dn<=0||x<0||y<0||x>sw-1||y>sh-1){o[oi]=o[oi+1]=o[oi+2]=128;o[oi+3]=255;continue}
+    const x0=x|0,y0=y|0,fx=x-x0,fy=y-y0,x1=Math.min(sw-1,x0+1),y1=Math.min(sh-1,y0+1);
+    const i00=(y0*sw+x0)*4,i10=(y0*sw+x1)*4,i01=(y1*sw+x0)*4,i11=(y1*sw+x1)*4;
+    for(let c=0;c<3;c++)o[oi+c]=sd[i00+c]*(1-fx)*(1-fy)+sd[i10+c]*fx*(1-fy)+sd[i01+c]*(1-fx)*fy+sd[i11+c]*fx*fy;
+    o[oi+3]=255;
+  }
+  octx.putImageData(od,0,0);
+  // kalibrering og hull følger med (punktene ligger i skivens plan)
+  const mp=p=>{const [u,v]=toDst(p.x,p.y);return {x:u-minU,y:v-minV}};
+  const keepCal=S.cal.length>=2?S.cal.map(mp):[], keepHoles=S.holes.map(mp);
+  S.orig=src;S.img=out;S.rect={Wo,swapped};S.autoScale=null;S.nomScale=null;S.quad=[];S.cal=keepCal;S.scale=null;S.holes=keepHoles;S.roi=null;S.lab=null;S.ruler=[];
+  const fwMm=rememberedFw();if(!keepCal.length&&fwMm&&$('useframe').checked)S.autoScale=(swapped?fwMm/(fw/fh):fwMm)/Wo;
+  S.frame=[{x:-minU,y:-minV},{x:Wo-minU,y:Ho-minV}];
+  S.nomScale=$('useframe').checked?((swapped?fh:fw)/Wo):null; // rammens oppgitte mål (ytterkant minus linjebredde) / bredden i piksler
+  S.autoSq=null;if(!keepCal.length){try{S.autoSq=autoSquare()}catch(e){}}
+  fit();update();updateRectUI();autoCalInfo();
+  if(S.scale){document.querySelector('input[name=mode][value=roi]').click();
+    msg(`${(()=>{const t=S._distAuto||'';S._distAuto='';return t?t+' ':''})()}Bildet er rettet opp (hele bildet beholdt, ${Wc}×${Hc} px). ${keepCal.length?'Kalibreringen ble flyttet med.':'Skalaen er hentet fra husket rammemål.'} Dra et rektangel rundt gruppa.`)}
+  else{document.querySelector('input[name=mode][value=cal]').click();
+    msg(`${(()=>{const t=S._distAuto||'';S._distAuto='';return t?t+' ':''})()}Bildet er rettet opp (hele bildet beholdt, ${Wc}×${Hc} px). Steg 2: kalibrer, f.eks. mot den svarte firkanten (${$('dist').value==='100'?'25,4':'50,8'} mm) eller en linjal som ligger flatt på skiven. Kalibreringen huskes for de neste bildene.`)}
+}
+function undoRectify(){
+  if(!S.orig)return;S.img=S.orig;S.orig=null;S.rect=null;S.autoScale=null;S.quad=[];S.frame=[];S.cal=[];S.scale=null;S.holes=[];S.roi=null;try{S.autoSq=autoSquare()}catch(e){}
+  fit();update();updateRectUI();autoCalInfo();msg('Oppretting angret. Klikk hjørnene på nytt.');
+}
+function updateRectUI(){$('rect').disabled=S.quad.length<4;$('rectundo').disabled=!S.orig}
+$('autorect').onclick=()=>{if(S.orig)undoRectify();autoRectify(true)};$('rect').onclick=rectify;$('rectundo').onclick=undoRectify;
+$('rectclr').onclick=()=>{S.quad=[];updateRectUI();draw()};
+
+/* ---------- automatisk hullfinning ---------- */
+function otsu(lum){
+  const h=new Float64Array(256);for(let i=0;i<lum.length;i++)h[lum[i]|0]++;
+  const N=lum.length;let sum=0;for(let i=0;i<256;i++)sum+=i*h[i];
+  let wB=0,sB=0,best=0,thr=100;
+  for(let t=0;t<256;t++){wB+=h[t];if(!wB)continue;const wF=N-wB;if(!wF)break;sB+=t*h[t];
+    const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)*(mB-mF);if(v>best){best=v;thr=t}}
+  return thr;
+}
+function distTo(src,w,h){ // avstand til nærmeste src-piksel (chamfer 1 / 1.414)
+  const D=new Float32Array(w*h),INF=1e9,r2=Math.SQRT2;
+  for(let i=0;i<w*h;i++)D[i]=src[i]?0:INF;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;let d=D[i];if(!d)continue;
+    if(x>0&&D[i-1]+1<d)d=D[i-1]+1;
+    if(y>0){if(D[i-w]+1<d)d=D[i-w]+1;if(x>0&&D[i-w-1]+r2<d)d=D[i-w-1]+r2;if(x<w-1&&D[i-w+1]+r2<d)d=D[i-w+1]+r2}
+    D[i]=d}
+  for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){const i=y*w+x;let d=D[i];if(!d)continue;
+    if(x<w-1&&D[i+1]+1<d)d=D[i+1]+1;
+    if(y<h-1){if(D[i+w]+1<d)d=D[i+w]+1;if(x<w-1&&D[i+w+1]+r2<d)d=D[i+w+1]+r2;if(x>0&&D[i+w-1]+r2<d)d=D[i+w-1]+r2}
+    D[i]=d}
+  return D;
+}
+function hull(P){
+  P.sort((a,b)=>a.x-b.x||a.y-b.y);const cr=(o,a,b)=>(a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x);
+  const L=[],U=[];
+  for(const p of P){while(L.length>1&&cr(L[L.length-2],L[L.length-1],p)<=0)L.pop();L.push(p)}
+  for(let i=P.length-1;i>=0;i--){const p=P[i];while(U.length>1&&cr(U[U.length-2],U[U.length-1],p)<=0)U.pop();U.push(p)}
+  return L.slice(0,-1).concat(U.slice(0,-1));
+}
+/* Finn trykte ringer (sirkler) i et utvidet utsnitt, og returner en maske av pikslene som ligger i ringbåndene.
+   Hver ring finnes for seg (RANSAC-sirkel på kantpunktene), siden ringene på et foto ikke er konsentriske. */
+function ringBands(mk,w,h,dpx){
+  const bp=[];
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(mk[i]&&(!mk[i-1]||!mk[i+1]||!mk[i-w]||!mk[i+w]))bp.push(x,y)}
+  const n=bp.length/2;if(n<300)return null;
+  const step=Math.max(1,Math.floor(n/4000));let P=[];for(let k=0;k<n;k+=step)P.push([bp[2*k],bp[2*k+1]]);
+  let seed=12345;const rnd=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296;
+  const out=new Uint8Array(w*h);let any=false;S._rings=[];
+  for(let ring=0;ring<9&&P.length>60;ring++){
+    let best=null,bc=0;
+    for(let it=0;it<700;it++){
+      const a=P[(rnd()*P.length)|0],b=P[(rnd()*P.length)|0],c=P[(rnd()*P.length)|0];
+      const d=2*(a[0]*(b[1]-c[1])+b[0]*(c[1]-a[1])+c[0]*(a[1]-b[1]));if(Math.abs(d)<1e-6)continue;
+      const a2=a[0]**2+a[1]**2,b2=b[0]**2+b[1]**2,c2=c[0]**2+c[1]**2;
+      const cx=(a2*(b[1]-c[1])+b2*(c[1]-a[1])+c2*(a[1]-b[1]))/d,cy=(a2*(c[0]-b[0])+b2*(a[0]-c[0])+c2*(b[0]-a[0]))/d;
+      const R=Math.hypot(a[0]-cx,a[1]-cy);if(R<1.8*dpx||R>4*Math.max(w,h))continue;
+      let cnt=0;for(const p of P)if(Math.abs(Math.hypot(p[0]-cx,p[1]-cy)-R)<1.5)cnt++;
+      if(cnt>bc){bc=cnt;best={cx,cy,R}}}
+    if(!best||bc<60)break;
+    {let sx=0,sy=0,sxx=0,syy=0,sxy=0,sz=0,sxz=0,syz=0,m=0; // minste kvadraters finjustering
+     for(const p of P)if(Math.abs(Math.hypot(p[0]-best.cx,p[1]-best.cy)-best.R)<2.5){const x=p[0],y=p[1],z=x*x+y*y;m++;sx+=x;sy+=y;sxx+=x*x;syy+=y*y;sxy+=x*y;sz+=z;sxz+=x*z;syz+=y*z}
+     const A=[[sxx,sxy,sx],[sxy,syy,sy],[sx,sy,m]],B=[sxz,syz,sz];
+     const det=M=>M[0][0]*(M[1][1]*M[2][2]-M[1][2]*M[2][1])-M[0][1]*(M[1][0]*M[2][2]-M[1][2]*M[2][0])+M[0][2]*(M[1][0]*M[2][1]-M[1][1]*M[2][0]);
+     const D=det(A);if(Math.abs(D)>1e-9){const col=k=>A.map((r,i)=>r.map((v,j)=>j===k?B[i]:v));
+       const p=det(col(0))/D,q=det(col(1))/D,r=det(col(2))/D;best.cx=p/2;best.cy=q/2;best.R=Math.sqrt(Math.max(0,r+best.cx**2+best.cy**2))}}
+    // radielt bånd: sammenhengende radier rundt R der (nesten) alt er mørkt
+    const nb=Math.ceil(Math.hypot(w,h))+3,nm=new Float64Array(nb),na=new Float64Array(nb),lo0=Math.max(0,Math.floor(best.R-60)),hi0=Math.min(nb-2,Math.ceil(best.R+60));
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const r=Math.round(Math.hypot(x-best.cx,y-best.cy));if(r<lo0||r>hi0)continue;na[r]++;if(mk[y*w+x])nm[r]++}
+    const rt=r=>na[r]>0?nm[r]/na[r]:0;
+    let r0=Math.round(best.R),bv=-1;for(let r=r0-3;r<=r0+3;r++)if(rt(r)>bv){bv=rt(r);r0=r}
+    const dropArc=()=>{P=P.filter(p=>Math.abs(Math.hypot(p[0]-best.cx,p[1]-best.cy)-best.R)>5)};
+    if(bv<0.6){dropArc();continue}
+    let lo=r0,hi=r0;while(lo>lo0&&rt(lo-1)>=0.55)lo--;while(hi<hi0&&rt(hi+1)>=0.55)hi++;
+    if(hi-lo+1>1.2*dpx){dropArc();continue} // for bredt til å være en trykt linje
+    S._rings.push({cx:best.cx,cy:best.cy,R:best.R,lo,hi});
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const r=Math.round(Math.hypot(x-best.cx,y-best.cy));
+      if(r>=lo-1&&r<=hi+1&&mk[y*w+x]){out[y*w+x]=1;any=true}}
+    P=P.filter(p=>{const r=Math.hypot(p[0]-best.cx,p[1]-best.cy);return r<lo-6||r>hi+6});
+  }
+  return any?out:null;
+}
+function autoDetect(){
+  if(!S.img)return msg('Åpne et bilde først.');
+  if(!S.scale)return msg('Kalibrer skalaen først – den brukes til å kjenne igjen hullstørrelsen.');
+  if(!S.roi)return msg('Søkeområde mangler. Velg «Søkeområde», og dra et rektangel rundt hele gruppa (hold museknappen nede mens du drar). Da vises en stiplet ramme.');
+  const c=S.img, R=normRect(S.roi);
+  const x0=Math.max(0,Math.floor(R.x0)),y0=Math.max(0,Math.floor(R.y0));
+  const w=Math.min(c.width,Math.ceil(R.x1))-x0, h=Math.min(c.height,Math.ceil(R.y1))-y0;
+  if(w<20||h<20)return msg('Søkeområdet er for lite. Dra et større rektangel rundt hele gruppa.');
+  if(w*h>2.5e6)return msg('Søkeområdet er for stort. Dra det tettere rundt gruppa.');
+  const d=c.getContext('2d').getImageData(x0,y0,w,h).data, lum=new Float32Array(w*h);
+  const lumM=new Float32Array(w*h); // til terskling: gul bakgrunn (lite blått) telles som mørk, så den ikke forsvinner når søkeområdet også rommer svart ring
+  for(let i=0;i<w*h;i++){const j=i*4,L=0.299*d[j]+0.587*d[j+1]+0.114*d[j+2];lum[i]=L;lumM[i]=Math.min(L,d[j+2]*1.1+30)}
+  const t=+$('thr').value||otsu(lumM);
+  let mask=new Uint8Array(w*h);for(let i=0;i<w*h;i++)mask[i]=lumM[i]<t?1:0;
+  const dpx=+$('dia').value/S.scale, A0=Math.PI*dpx*dpx/4;let Bring=null;
+  // 0) fjern trykte ringer (sirkelbånd) slik at hull som ligger inntil ringen ikke blandes med den
+  let sqBox=null;if(S.nosq!==true){try{const q=autoSquare();if(q)sqBox=q.box}catch(e){}} // den svarte firkanten behandles som ringene: fjernes, men hull som ligger inntil den beholdes
+  if(S.noring!==true){
+    const ex=Math.round(0.8*w),ey=Math.round(0.8*h),X0=Math.max(0,x0-ex),Y0=Math.max(0,y0-ey),X1=Math.min(c.width,x0+w+ex),Y1=Math.min(c.height,y0+h+ey),W2=X1-X0,H2=Y1-Y0;
+    if(W2*H2<=4e6){
+      const dE=c.getContext('2d').getImageData(X0,Y0,W2,H2).data,mE=new Uint8Array(W2*H2);
+      for(let i=0;i<W2*H2;i++){const j=i*4;mE[i]=(0.299*dE[j]+0.587*dE[j+1]+0.114*dE[j+2])<t?1:0}
+      const rb=ringBands(mE,W2,H2,dpx);
+      if(rb||sqBox){
+        const B=new Uint8Array(w*h);Bring=B;let nr=0;
+        if(rb)for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(rb[(y+y0-Y0)*W2+(x+x0-X0)]&&mask[y*w+x]){B[y*w+x]=1;mask[y*w+x]=0;nr++}
+        if(sqBox)for(let y=Math.max(0,Math.floor(sqBox.y0-y0));y<Math.min(h,Math.ceil(sqBox.y1-y0));y++)for(let x=Math.max(0,Math.floor(sqBox.x0-x0));x<Math.min(w,Math.ceil(sqBox.x1-x0));x++)if(mask[y*w+x]){B[y*w+x]=1;mask[y*w+x]=0;nr++}
+        S._ringPx=nr;
+        // behold solide rester av hull (uten ringen); legg tilbake ringpiksler som ligger helt inntil dem, slik at hull som sitter på ringen ikke blir kuttet i to
+        const lb=new Int32Array(w*h),stk=new Int32Array(w*h),solid=new Uint8Array(w*h);let nl=0;
+        for(let s0=0;s0<w*h;s0++){if(!mask[s0]||lb[s0])continue;let sp=0;const px=[];stk[sp++]=s0;lb[s0]=++nl;
+          while(sp){const i=stk[--sp],x=i%w,y=(i/w)|0;px.push(i);
+            if(x>0&&mask[i-1]&&!lb[i-1]){lb[i-1]=nl;stk[sp++]=i-1}if(x<w-1&&mask[i+1]&&!lb[i+1]){lb[i+1]=nl;stk[sp++]=i+1}
+            if(y>0&&mask[i-w]&&!lb[i-w]){lb[i-w]=nl;stk[sp++]=i-w}if(y<h-1&&mask[i+w]&&!lb[i+w]){lb[i+w]=nl;stk[sp++]=i+w}}
+          if(px.length>=(S.solidK||0.12)*Math.PI*dpx*dpx/4)px.forEach(i=>solid[i]=1)}
+        const Dsol=distTo(solid,w,h),rho=0.3*dpx;
+        for(let i=0;i<w*h;i++)if(B[i]&&Dsol[i]<=rho)mask[i]=1;
+      }
+    }
+  }
+  // 1) fyll små lyse «hull i hullet» (revet papir midt i skuddhullet)
+  const seen=new Uint8Array(w*h),st=new Int32Array(w*h);
+  for(let s0=0;s0<w*h;s0++){
+    if(mask[s0]||seen[s0])continue;
+    let sp=0,n=0,edge=false;const px=[];st[sp++]=s0;seen[s0]=1;
+    while(sp){const i=st[--sp],x=i%w,y=(i/w)|0;n++;px.push(i);if(x===0||y===0||x===w-1||y===h-1)edge=true;
+      if(x>0&&!mask[i-1]&&!seen[i-1]){seen[i-1]=1;st[sp++]=i-1}
+      if(x<w-1&&!mask[i+1]&&!seen[i+1]){seen[i+1]=1;st[sp++]=i+1}
+      if(y>0&&!mask[i-w]&&!seen[i-w]){seen[i-w]=1;st[sp++]=i-w}
+      if(y<h-1&&!mask[i+w]&&!seen[i+w]){seen[i+w]=1;st[sp++]=i+w}}
+    if(!edge&&n<0.8*A0)px.forEach(i=>mask[i]=1);
+  }
+  // 1b) «lukking»: tetter åpne kanter/sprekker rundt revet papir, slik at skuddhullet blir en massiv flekk
+  {const cr=Math.max(2,(S.cf||(+$('dist').value>=200?0.35:0.22))*dpx),D1=distTo(mask,w,h),M1=new Uint8Array(w*h),B1=new Uint8Array(w*h);
+   for(let i=0;i<w*h;i++){M1[i]=D1[i]<=cr?1:0;B1[i]=M1[i]?0:1}
+   const D2=distTo(B1,w,h);for(let i=0;i<w*h;i++)if(!mask[i]&&M1[i]&&D2[i]>=cr)mask[i]=1}
+  // 2) «åpning»: fjerner ringlinjer og tynne rifter, beholder hull (tykkere enn linjene)
+  const sr=Math.max(2,(S.of||0.30)*dpx);
+  const bg=new Uint8Array(w*h);for(let i=0;i<w*h;i++)bg[i]=mask[i]?0:1;
+  const Db=distTo(bg,w,h), E=new Uint8Array(w*h);for(let i=0;i<w*h;i++)E[i]=(mask[i]&&Db[i]>=sr)?1:0;
+  const De=distTo(E,w,h), O=new Uint8Array(w*h);for(let i=0;i<w*h;i++)O[i]=De[i]<=sr?1:0;
+  // 3) behold bare klynger som er store nok til å være skudd
+  const lab=new Int32Array(w*h),keep=[];let nl=0;
+  for(let s0=0;s0<w*h;s0++){
+    if(!O[s0]||lab[s0])continue;
+    let sp=0;const px=[];st[sp++]=s0;lab[s0]=++nl;
+    while(sp){const i=st[--sp],x=i%w,y=(i/w)|0;px.push(i);
+      if(x>0&&O[i-1]&&!lab[i-1]){lab[i-1]=nl;st[sp++]=i-1}
+      if(x<w-1&&O[i+1]&&!lab[i+1]){lab[i+1]=nl;st[sp++]=i+1}
+      if(y>0&&O[i-w]&&!lab[i-w]){lab[i-w]=nl;st[sp++]=i-w}
+      if(y<h-1&&O[i+w]&&!lab[i+w]){lab[i+w]=nl;st[sp++]=i+w}}
+    if(px.length>=0.5*A0){let sl=0;for(const i of px)sl+=lum[i];if(sl/px.length>=0.5*t)keep.push(px)} // klynger som er nesten svarte (trykt svart ring/blink) er ikke skuddhull
+  }
+  S._dbg={O,w,h,x0,y0,mask,Bring,lum,t,A0,cl:keep.map(px=>{let sx=0,sy=0,sl=0,x0b=1e9,x1b=-1,y0b=1e9,y1b=-1,nb=0;for(const i of px){const x=i%w,y=(i/w)|0;sx+=x;sy+=y;sl+=lum[i];if(x<x0b)x0b=x;if(x>x1b)x1b=x;if(y<y0b)y0b=y;if(y>y1b)y1b=y;if(Bring&&Bring[i])nb++}const n=px.length;return {n:+(n/A0).toFixed(2),cx:Math.round(sx/n+x0),cy:Math.round(sy/n+y0),lum:Math.round(sl/n),bw:x1b-x0b+1,bh:y1b-y0b+1,fill:+(n/((x1b-x0b+1)*(y1b-y0b+1))).toFixed(2),ringfrac:Bring?+(nb/n).toFixed(2):0}})};
+  if(!keep.length)return msg('Fant ingen hullklynge. Sjekk kalibreringen (kulediameter og skala), juster søkeområdet, eller sett hullene for hånd.');
+  S.areaR=keep.reduce((a,p)=>a+p.length,0)/A0;
+  {const kb=[],ks=new Uint8Array(w*h);keep.forEach(px=>px.forEach(i=>ks[i]=1));
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(ks[i]&&(x===0||y===0||x===w-1||y===h-1||!ks[i-1]||!ks[i+1]||!ks[i-w]||!ks[i+w]))kb.push({x,y})}
+   const Hh=hull(kb);let ar=0;for(let i=0;i<Hh.length;i++){const p1=Hh[i],p2=Hh[(i+1)%Hh.length];ar+=p1.x*p2.y-p2.x*p1.y}
+   S.solid=ar? (S.areaR*A0)/(Math.abs(ar)/2):1}
+  S.torn=!$("onehole").checked&&(S.areaR>6||S.solid>0.92);
+  // 4) mulige hullsentre: der en sirkel med kulens størrelse (nesten) får plass i klyngen.
+  //    Tynne utløpere (ringlinje, revet papir) faller bort. De to sentrene lengst fra hverandre er ytterhullene.
+  const r=dpx/2;
+  const bgO=new Uint8Array(w*h);for(let i=0;i<w*h;i++)bgO[i]=O[i]?0:1;
+  const DO=distTo(bgO,w,h),F=new Uint8Array(w*h);let nF=0;
+  let mxDO=0;for(let i=0;i<w*h;i++)if(O[i]&&DO[i]>mxDO)mxDO=DO[i];
+  const K=Math.min(S.k||0.7,0.85*mxDO/r); // smale/uregelmessige flekker: senk kravet så sentrene ikke forsvinner
+  const ONE=$('onehole').checked;
+  for(let i=0;i<w*h;i++)if(O[i]&&(ONE||DO[i]>=K*r)){F[i]=1;nF++}
+  const keepSet=new Uint8Array(w*h);keep.forEach(px=>px.forEach(i=>keepSet[i]=1));
+  const bp=[];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;
+    if(F[i]&&keepSet[i]&&(x===0||y===0||x===w-1||y===h-1||!F[i-1]||!F[i+1]||!F[i-w]||!F[i+w]))bp.push({x:x+0.5,y:y+0.5})}
+  if(!bp.length)return msg('Fant ingen tydelige hull i søkeområdet. Sett hullene for hånd.');
+  const H=hull(bp);let best=0,A=H[0],B=H[0];
+  for(let i=0;i<H.length;i++)for(let j=i+1;j<H.length;j++){const dd=Math.hypot(H[i].x-H[j].x,H[i].y-H[j].y);if(dd>best){best=dd;A=H[i];B=H[j]}}
+  const inset=ONE?r:(1-K)*r;
+  if(ONE&&best<=dpx){const m={x:(A.x+B.x)/2+x0,y:(A.y+B.y)/2+y0};S.holes=[m];update();return msg('Ett hull som ikke er større enn kaliberet: CTC 0. Sjekk at hullet ser riktig ut.')}
+  if(best<dpx*0.35){const m={x:(A.x+B.x)/2+x0,y:(A.y+B.y)/2+y0};S.holes=[m];update();
+    return msg('Fant bare ett hull. Sett det andre for hånd om det trengs.')}
+  const ux=(B.x-A.x)/best,uy=(B.y-A.y)/best;
+  S.holes=[{x:A.x+ux*inset+x0,y:A.y+uy*inset+y0},{x:B.x-ux*inset+x0,y:B.y-uy*inset+y0}];
+  // uvisshet: store utrevne/sammenflytende hull gir mer enn en kule-radius ledig rom rundt markøren
+  S.endW=[A,B].map(q=>{let mx=0;const R=1.5*dpx;for(let y=Math.max(0,Math.floor(q.y-R));y<Math.min(h,Math.ceil(q.y+R));y++)for(let x=Math.max(0,Math.floor(q.x-R));x<Math.min(w,Math.ceil(q.x+R));x++){const i=y*w+x;if(O[i]&&keepSet[i]&&DO[i]>mx&&Math.hypot(x-q.x,y-q.y)<R)mx=DO[i]}return +(mx/r).toFixed(2)});
+  // 5) finjuster hver markør mot kantbuen: bruk bare kant mot hvitt papir (ikke mot trykte ringer), og tilpass en sirkel med fast kaliberstørrelse
+  S.arcInfo=[];
+  if(!S.noarc){
+    const DB=Bring?distTo(Bring,w,h):null,R0=(S.arcR||0.85)*dpx/2;
+    S.holes=S.holes.map(m=>{
+      const cx0=m.x-x0,cy0=m.y-y0,P=[];
+      const ya=Math.max(1,Math.floor(cy0-1.4*R0)),yb=Math.min(h-2,Math.ceil(cy0+1.4*R0)),xa=Math.max(1,Math.floor(cx0-1.4*R0)),xb=Math.min(w-2,Math.ceil(cx0+1.4*R0));
+      for(let y=ya;y<=yb;y++)for(let x=xa;x<=xb;x++){const i=y*w+x;if(!O[i]||(O[i-1]&&O[i+1]&&O[i-w]&&O[i+w]))continue;
+        const dd=Math.hypot(x+0.5-cx0,y+0.5-cy0);if(dd<0.7*R0||dd>1.3*R0)continue;
+        if(DB&&DB[i]<0.25*dpx)continue;P.push([x+0.5,y+0.5])}
+      let cx=cx0,cy=cy0;
+      for(let it=0;it<15&&P.length;it++){let sx=0,sy=0,sw=0;
+        for(const [px,py] of P){const dx=px-cx,dy=py-cy,dd=Math.hypot(dx,dy)||1e-6,wt=1/(0.05*R0+Math.abs(dd-R0));sx+=wt*(px-R0*dx/dd);sy+=wt*(py-R0*dy/dd);sw+=wt}
+        cx=sx/sw;cy=sy/sw}
+      const inl=P.filter(([px,py])=>Math.abs(Math.hypot(px-cx,py-cy)-R0)<0.15*R0);
+      let cov=0;if(inl.length>=2){const an=inl.map(([px,py])=>Math.atan2(py-cy,px-cx)).sort((a,b)=>a-b);let gap=an[0]+2*Math.PI-an[an.length-1];for(let k=1;k<an.length;k++)gap=Math.max(gap,an[k]-an[k-1]);cov=360-gap*180/Math.PI}
+      const mv=Math.hypot(cx-cx0,cy-cy0),ok=inl.length>=12&&cov>=100&&mv<0.5*R0;
+      S.arcInfo.push({n:inl.length,cov:Math.round(cov),ok,mv:+(mv*S.scale).toFixed(2)});
+      return ok?{x:cx+x0,y:cy+y0}:m});
+  }
+  update();
+  msg(`Fant de to ytterste hullene (CTC ≈ ${f2(Math.hypot(S.holes[0].x-S.holes[1].x,S.holes[0].y-S.holes[1].y)*S.scale)} mm).${S.arcInfo.length?' Kantbue: '+S.arcInfo.map((a,i)=>`hull ${i+1} ${a.ok?a.cov+'° (justert '+f2(a.mv,2)+' mm)':'for lite ren kant – ikke justert'}`).join(', ')+'.':''} Sjekk og dra dem på plass ved behov.`);
+}
+
+/* ---------- interaksjon ---------- */
+document.querySelectorAll('input[name=mode]').forEach(r=>r.onchange=()=>{S.mode=r.value;
+  const t={cal:'Klikk to punkter med kjent avstand.',frame:'Klikk de fire hjørnene av ramma (ytterkant av rammelinja), rundt i ring. Dra i et hjørne for å justere.',hole:'Klikk for nytt hull, dra for å flytte, Shift-klikk eller høyreklikk for å slette.',roi:'Dra et rektangel rundt gruppa.',ruler:'Klikk to punkter med kjent avstand. Dra i endepunktene for å justere.',label:'Dra et rektangel rundt merkelappen. Teksten leses og settes inn i «Navn».',pan:'Dra for å flytte bildet. (Ctrl+dra fungerer i alle moduser.)'};msg(t[r.value])});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('wheel',e=>{e.preventDefault();const dy=e.deltaMode===1?e.deltaY*16:e.deltaY;zoomAt(e.offsetX,e.offsetY,Math.exp(-Math.max(-120,Math.min(120,dy))*0.0012))},{passive:false});
+function hitHole(p){const r=Math.max(holeR(),9/S.view.k);let bi=-1,bd=1e9;S.holes.forEach((h,i)=>{const d=Math.hypot(h.x-p.x,h.y-p.y);if(d<r&&d<bd){bd=d;bi=i}});return bi}
+function mouseDown(e){
+  if(!S.img)return; try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  const p=toImg(e);
+  if(e.button===1||S.mode==='pan'||e.ctrlKey){S.drag={t:'pan',sx:e.offsetX,sy:e.offsetY,ox:S.view.ox,oy:S.view.oy};return}
+  if(S.mode==='cal'){if(S.cal.length>=2)S.cal=[];S.cal.push(p);update();if(S.cal.length===2){msg('Kalibrert. Velg evt. riktig referanse/avstand i mm. Steg 3: dra et rektangel rundt gruppa.');document.querySelector('input[name=mode][value=roi]').click()}}
+  else if(S.mode==='frame'){
+    const hq=S.quad.findIndex(q=>Math.hypot(q.x-p.x,q.y-p.y)<12/S.view.k);
+    if(hq>=0){S.drag={t:'quad',i:hq}}
+    else{if(S.quad.length>=4)S.quad=[];S.quad.push(p);updateRectUI();draw()}}
+  else if(S.mode==='roi'){S.roi={a:p,b:p};S.drag={t:'roi'};draw()}
+  else if(S.mode==='label'){S.lab={a:p,b:p};S.drag={t:'lab'};draw()}
+  else if(S.mode==='ruler'){const hi=S.ruler.findIndex(q=>Math.hypot(q.x-p.x,q.y-p.y)<12/S.view.k);
+    if(hi>=0)S.drag={t:'ruler',i:hi};else{if(S.ruler.length>=2)S.ruler=[];S.ruler.push(p);rulerInfo();draw()}}
+  else if(S.mode==='hole'){
+    const i=hitHole(p);
+    if(e.button===2||e.shiftKey){if(i>=0){S.holes.splice(i,1);update()}}
+    else if(i>=0){S.drag={t:'hole',i};S.sel=i;renderRes();draw()}
+    else{S.holes.push(p);S.sel=S.holes.length-1;update()}
+  }
+}
+function mouseMove(e){
+  const d=S.drag;if(!d)return;
+  if(d.t==='pan'){S.view.ox=d.ox+e.offsetX-d.sx;S.view.oy=d.oy+e.offsetY-d.sy;draw()}
+  else if(d.t==='roi'){S.roi.b=toImg(e);draw()}
+  else if(d.t==='lab'){S.lab.b=toImg(e);draw()}
+  else if(d.t==='ruler'){S.ruler[d.i]=toImg(e);rulerInfo();draw()}
+  else if(d.t==='quad'){S.quad[d.i]=toImg(e);draw()}
+  else if(d.t==='hole'){const p=toImg(e);S.holes[d.i]=p;renderRes();draw()}
+}
+function mouseUp(){if(S.drag&&S.drag.t==='lab'){const q=normRect(S.lab);S.drag=null;if(q.x1-q.x0<10||q.y1-q.y0<10){S.lab=null;draw()}else{draw();readLabel()}return}
+  if(S.drag&&S.drag.t==='roi'){const q=normRect(S.roi);if(q.x1-q.x0<4||q.y1-q.y0<4)S.roi=null;else if(S.scale){S.drag=null;draw();document.querySelector('input[name=mode][value=hole]').click();autoDetect();return}}S.drag=null;draw()}
+/* ---------- berøring (mobil/iPad): ett fingerrykk = punkt, dra = flytt kartet, to fingre = zoom, lupe over fingeren ---------- */
+const TCH=new Map();let TS=null,PINCH=null,LP=null;
+const loupe=document.createElement('canvas');loupe.width=loupe.height=140;loupe.id='loupe';$('stage').appendChild(loupe);
+function showLoupe(p,fx){ // lupe i øvre hjørne (motsatt side av fingeren): 3× forstørret utsnitt med trådkors
+  if(!S.img||!p)return;const L=loupe,x=L.getContext('2d'),k=Math.max(S.view.k*3,1.5),sw=140/k;
+  L.style.display='block';L.style.left=fx<cv.clientWidth/2?'auto':'6px';L.style.right=fx<cv.clientWidth/2?'6px':'auto';
+  x.fillStyle='#222';x.fillRect(0,0,140,140);x.imageSmoothingEnabled=true;x.drawImage(viewImg(),p.x-sw/2,p.y-sw/2,sw,sw,0,0,140,140);
+  x.strokeStyle='#00e676';x.lineWidth=1;x.beginPath();x.moveTo(70,0);x.lineTo(70,60);x.moveTo(70,80);x.lineTo(70,140);x.moveTo(0,70);x.lineTo(60,70);x.moveTo(80,70);x.lineTo(140,70);x.stroke();
+  const r=Math.min(60,holeR()*k);x.beginPath();x.arc(70,70,r,0,7);x.stroke()}
+function hideLoupe(){loupe.style.display='none'}
+function xy(e){const r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
+function touchHit(p){ // finn punkt (hull, rammehjørne, linjalpunkt) nær fingeren
+  const R=26/S.view.k,near=a=>a.findIndex(q=>Math.hypot(q.x-p.x,q.y-p.y)<R);let i;
+  if(S.mode==='hole'&&(i=near(S.holes))>=0)return {t:'hole',i};
+  if(S.mode==='frame'&&(i=near(S.quad))>=0)return {t:'quad',i};
+  if(S.mode==='ruler'&&(i=near(S.ruler))>=0)return {t:'ruler',i};
+  return null}
+function setPt(d,p){if(d.t==='hole'){S.holes[d.i]=p;renderRes()}else if(d.t==='quad')S.quad[d.i]=p;else if(d.t==='ruler'){S.ruler[d.i]=p;rulerInfo()}draw()}
+function touchDown(e){
+  if(!S.img)return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  TCH.set(e.pointerId,xy(e));
+  if(TCH.size>=2){ // to fingre: avbryt det som pågår, start zoom/panorering
+    if(S.drag&&(S.drag.t==='roi')){S.roi=null}if(S.drag&&S.drag.t==='lab'){S.lab=null}
+    S.drag=null;TS=null;hideLoupe();clearTimeout(LP);
+    const [a,b]=[...TCH.values()];PINCH={d:Math.hypot(a.x-b.x,a.y-b.y)||1,mx:(a.x+b.x)/2,my:(a.y+b.y)/2};draw();return}
+  const q=xy(e),p={x:(q.x-S.view.ox)/S.view.k,y:(q.y-S.view.oy)/S.view.k},hit=touchHit(p);
+  TS={id:e.pointerId,x0:q.x,y0:q.y,moved:false,hit,off:hit?{x:(S.mode==='hole'?S.holes:S.mode==='frame'?S.quad:S.ruler)[hit.i].x-p.x,y:(S.mode==='hole'?S.holes:S.mode==='frame'?S.quad:S.ruler)[hit.i].y-p.y}:null,rect:false};
+  if(hit){S.drag={t:hit.t,i:hit.i};if(hit.t==='hole')S.sel=hit.i;showLoupe(p,q.x);
+    if(hit.t==='hole'){clearTimeout(LP);LP=setTimeout(()=>{if(TS&&!TS.moved){S.holes.splice(hit.i,1);S.drag=null;TS=null;hideLoupe();update();try{navigator.vibrate&&navigator.vibrate(40)}catch(_){}msg('Hull slettet (langt trykk).')}},650)}}
+  else if(S.mode==='roi'||S.mode==='label'){TS.rect=true;mouseDown({pointerId:e.pointerId,button:0,shiftKey:false,ctrlKey:false,offsetX:q.x,offsetY:q.y});showLoupe(p,q.x)}
+}
+function touchMove(e){
+  if(!TCH.has(e.pointerId))return;e.preventDefault();TCH.set(e.pointerId,xy(e));
+  if(PINCH&&TCH.size>=2){const [a,b]=[...TCH.values()],d=Math.hypot(a.x-b.x,a.y-b.y)||1,mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+    S.view.ox+=mx-PINCH.mx;S.view.oy+=my-PINCH.my;zoomAt(mx,my,d/PINCH.d);PINCH={d,mx,my};return}
+  if(!TS||TS.id!==e.pointerId)return;const q=xy(e);
+  if(!TS.moved&&Math.hypot(q.x-TS.x0,q.y-TS.y0)>8){TS.moved=true;clearTimeout(LP);
+    if(!TS.hit&&!TS.rect){S.drag={t:'pan',sx:TS.x0,sy:TS.y0,ox:S.view.ox,oy:S.view.oy}}}
+  if(!TS.moved)return;
+  const p={x:(q.x-S.view.ox)/S.view.k,y:(q.y-S.view.oy)/S.view.k};
+  if(TS.hit){const pp={x:p.x+TS.off.x,y:p.y+TS.off.y};setPt(TS.hit,pp);showLoupe(pp,q.x)}
+  else if(TS.rect){mouseMove({offsetX:q.x,offsetY:q.y});showLoupe(p,q.x)}
+  else if(S.drag&&S.drag.t==='pan'){S.view.ox=S.drag.ox+q.x-S.drag.sx;S.view.oy=S.drag.oy+q.y-S.drag.sy;draw()}
+}
+function touchUp(e){
+  if(!TCH.has(e.pointerId))return;const q=TCH.get(e.pointerId);TCH.delete(e.pointerId);clearTimeout(LP);hideLoupe();
+  if(PINCH){if(TCH.size<2)PINCH=null;TS=null;S.drag=null;return}
+  const ts=TS;TS=null;if(!ts||ts.id!==e.pointerId){S.drag=null;return}
+  if(ts.rect){mouseUp();return}
+  if(ts.hit){S.drag=null;if(ts.moved)update();return}
+  if(!ts.moved){S.drag=null;mouseDown({pointerId:e.pointerId,button:0,shiftKey:false,ctrlKey:false,offsetX:ts.x0,offsetY:ts.y0});S.drag=null;return} // rykk = sett punkt
+  S.drag=null;draw()}
+cv.addEventListener('pointerdown',e=>e.pointerType==='touch'?touchDown(e):mouseDown(e));
+cv.addEventListener('pointermove',e=>e.pointerType==='touch'?touchMove(e):mouseMove(e));
+cv.addEventListener('pointerup',e=>e.pointerType==='touch'?touchUp(e):mouseUp());
+cv.addEventListener('pointercancel',e=>{if(e.pointerType==='touch'){TCH.delete(e.pointerId);TS=null;PINCH=null;S.drag=null;hideLoupe();clearTimeout(LP)}});
+
+(function(){const sd=$('side'),sp=$('split');try{const w=+localStorage.getItem('brgm.sw2');if(w>=300)sd.style.width=w+'px'}catch(e){}
+  let on=false;sp.addEventListener('pointerdown',e=>{on=true;sp.classList.add('on');sp.setPointerCapture(e.pointerId)});
+  sp.addEventListener('pointermove',e=>{if(!on)return;const w=Math.max(300,Math.min(innerWidth*0.8,innerWidth-e.clientX));sd.style.width=w+'px';fit();draw()});
+  sp.addEventListener('pointerup',()=>{on=false;sp.classList.remove('on');try{localStorage.setItem('brgm.sw2',parseInt(sd.style.width))}catch(e){}})})();
+showFrameInfo();
+
+/* ---------- skanner-innstilling ---------- */
+try{$('dpi').value=localStorage.getItem('brgm.dpi')||600;$('usedpi').checked=localStorage.getItem('brgm.usedpi')==='1'}catch(e){}
+$('dpi').oninput=()=>{try{localStorage.setItem('brgm.dpi',$('dpi').value)}catch(e){}update()};
+$('usedpi').onchange=()=>{try{localStorage.setItem('brgm.usedpi',$('usedpi').checked?'1':'0')}catch(e){}update()};
+$('miss').oninput=update;
+function rulerInfo(){
+  const el=$('rulerinfo');if(S.ruler.length<2){el.innerHTML='<small>Klikk to punkter.</small>';return}
+  if(!S.scale){el.innerHTML='<small class="warn">Kalibrer skalaen først.</small>';return}
+  const px=Math.hypot(S.ruler[0].x-S.ruler[1].x,S.ruler[0].y-S.ruler[1].y),d=px*S.scale,kn=+$('rulermm').value;
+  let h=`<b>${f2(d)} mm</b> <small>(${f2(px,1)} px)</small>`;
+  if(kn>0){const dv=d-kn;h+=`<br>Kjent ${f2(kn)} mm → avvik <b>${dv>=0?'+':''}${f2(dv)} mm</b> (${dv>=0?'+':''}${f2(100*dv/kn,2)} %)`}
+  el.innerHTML=h}
+$('rulermm').oninput=rulerInfo;$('rulerclr').onclick=()=>{S.ruler=[];rulerInfo();draw()};
+try{if(localStorage.getItem('brgm.ringfix')!=='1'){localStorage.setItem('brgm.ringmm','6.17');localStorage.setItem('brgm.ringfix','1')}const v=localStorage.getItem('brgm.ringmm');if(v)$('ringmm').value=v}catch(e){}
+$('ringmm').oninput=()=>{try{localStorage.setItem('brgm.ringmm',$('ringmm').value)}catch(e){}draw()};
+
+/* ---------- lagre målt bilde ---------- */
+let dirHandle=null;
+const idb=()=>new Promise((res,rej)=>{const q=indexedDB.open('brgm',1);q.onupgradeneeded=()=>q.result.createObjectStore('h');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+async function idbSet(k,v){try{const d=await idb();d.transaction('h','readwrite').objectStore('h').put(v,k)}catch(e){}}
+async function idbGet(k){try{const d=await idb();return await new Promise(r=>{const q=d.transaction('h').objectStore('h').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)})}catch(e){return null}}
+function showDir(){$('dirinfo').innerHTML=dirHandle?`<small>Lagrer i mappa «${dirHandle.name}» (én undermappe per skive).</small>`:'<small>Ingen mappe valgt – bildet lastes da ned til nedlastingsmappen.</small>'}
+$('savedir').onclick=async()=>{
+  if(!window.showDirectoryPicker)return msg('Nettleseren kan ikke velge mappe (bruk Chrome eller Edge). Bildet lastes ned i stedet.');
+  try{dirHandle=await showDirectoryPicker({mode:'readwrite'});idbSet('dir',dirHandle);showDir();msg('Lagringsmappe valgt.')}catch(e){}
+};
+idbGet('dir').then(h=>{if(h){dirHandle=h;showDir()}});
+function safeName(n){return (n||'').replace(/[\\/:*?"<>|]+/g,'_').replace(/\s+/g,' ').trim().slice(0,80)}
+function renderAnnotated(name){
+  const r=analyse(),W=S.img.width,H=S.img.height,k=Math.max(0.05,Math.min(0.6,1000/Math.max(W,H))),u=1/k;
+  const fs=Math.round(15*u),band=Math.round(fs*(r&&r.pen?4.4:3.2));
+  const c=document.createElement('canvas');c.width=W;c.height=H+band;const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,W,c.height);x.save();x.translate(0,band);paint(x,k,true);x.restore();
+  x.fillStyle='#111';x.font=`bold ${fs}px sans-serif`;
+  const d=new Date(),ds=d.toLocaleDateString(I18N.lang==='en'?'en-GB':'nb-NO')+' '+d.toLocaleTimeString(I18N.lang==='en'?'en-GB':'nb-NO',{hour:'2-digit',minute:'2-digit'});
+  x.fillText(tr(`${name}   ·   ${$('dist').value} m   ·   kule ${$('dia').value} mm   ·   ${ds}`),fs*0.5,fs*1.3);
+  x.font=`${fs}px sans-serif`;
+  if(r&&r.g&&r.inside>=2){
+    x.fillText(tr(`CTC ${f2(r.g.ctc)} mm (${f2(r.g.ctc/r.moa,3)} MOA)`+(r.pen?`   +   straff ${r.pen} × 1 MOA = ${f2(r.penMm)} mm   =   ${f2(r.official)} mm`:'')),fs*0.5,fs*2.5);
+    if(r.pen)x.fillText(tr(`(utenfor ramma: ${r.outside}${r.miss?`, hvorav ${r.miss} skivebom lagt inn for hånd`:''}; manglende skudd: ${r.allm?Math.max(0,r.req-r.total-r.miss):'ikke regnet'})`),fs*0.5,fs*3.7)}
+  else x.fillText(tr('Ingen gyldig måling'),fs*0.5,fs*2.5);
+  return c;
+}
+const toBlob=(c,t='image/png',q)=>new Promise(r=>c.toBlob(r,t,q));
+async function saveMeasured(){
+  if(!S.img||!S.holes.length)return msg('Ingenting å lagre ennå – sett hullene først.');
+  const name=safeName($('rname').value)||('Skive '+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-'));
+  const r=analyse(),ann=await toBlob(renderAnnotated(name));
+  if(dirHandle){
+    try{
+      if(dirHandle.requestPermission&&(await dirHandle.requestPermission({mode:'readwrite'}))!=='granted')throw new Error('Ingen tilgang til mappa');
+      let fn=name,i=1;while(true){try{await dirHandle.getDirectoryHandle(fn);i++;fn=name+' ('+i+')'}catch(e){break}}
+      const sub=await dirHandle.getDirectoryHandle(fn,{create:true});
+      const put=async(f,b)=>{const h=await sub.getFileHandle(f,{create:true}),w=await h.createWritable();await w.write(b);await w.close()};
+      await put('maalt.png',ann);
+      await put('bilde.png',await toBlob(S.img));
+      await put('data.json',JSON.stringify({program:'Nidaros CTC v2.45',navn:name,tidspunkt:new Date().toISOString(),avstand_m:+$('dist').value,kulediameter_mm:+$('dia').value,skala_mm_per_piksel:S.scale,
+        ctc_mm:r&&r.g?r.g.ctc:null,straff_antall:r?r.pen:null,straff_mm:r?r.penMm:null,resultat_mm:r&&r.g?r.official:null,skudd_utenfor_ramma_manuelt:r?r.miss:0,
+        hull_piksler:S.holes.map(h=>({x:+h.x.toFixed(1),y:+h.y.toFixed(1)}))},null,2));
+      msg(`Lagret i «${dirHandle.name}/${fn}» (maalt.png, bilde.png, data.json).`);return true;
+    }catch(e){msg('Kunne ikke skrive til mappa ('+e.message+'). Bildet lastes ned i stedet.')}
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(ann);a.download=name+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  return true;
+}
+$('savemeas').onclick=saveMeasured;
+
+/* ---------- følg skannermappe ---------- */
+let watchH=null,watchT=null,watchSeen=Date.now(),watchPrev=null;
+const IMG_RE=/\.(jpe?g|png|bmp|webp|gif|heic|heif|tiff?)$/i;
+async function watchTick(){
+  if(!watchH)return;
+  try{
+    let best=null,tif=false;
+    for await(const [n,h] of watchH.entries()){if(h.kind!=='file')continue;
+      if(/\.tiff?$/i.test(n))tif=true;if(!IMG_RE.test(n))continue;
+      const f=await h.getFile();if(f.lastModified>watchSeen&&(!best||f.lastModified>best.lastModified))best=f}
+    if(best){
+      const sig=best.name+'|'+best.size+'|'+best.lastModified;
+      if(best.size>0&&sig===watchPrev){watchSeen=best.lastModified;watchPrev=null;await loadImage(best);msg('Nytt bilde fra skanneren: '+best.name)}
+      else watchPrev=sig}
+  }catch(e){$('watchinfo').innerHTML='<small class="warn">Mista tilgang til mappa ('+e.message+').</small>';stopWatch()}
+}
+function stopWatch(){clearInterval(watchT);watchT=null;watchH=null;$('watchdir').textContent='Følg skannermappe…';$('watchdir').classList.add('pri')}
+async function startWatch(pick){
+  if(watchT){stopWatch();$('watchinfo').innerHTML='<small>Stoppet.</small>';return}
+  if(!window.showDirectoryPicker)return msg('Nettleseren kan ikke velge mappe (bruk Chrome eller Edge).');
+  try{
+    let h=pick?null:await idbGet('scandir');
+    if(h&&h.requestPermission&&(await h.requestPermission({mode:'read'}))!=='granted')h=null;
+    if(!h){h=await showDirectoryPicker({mode:'read'});idbSet('scandir',h)}
+    watchH=h;watchSeen=Date.now();watchPrev=null;
+    watchT=setInterval(watchTick,1500);
+    $('watchdir').textContent='Stopp følging';$('watchdir').classList.remove('pri');
+    $('watchinfo').innerHTML=`<small>Følger «${h.name}» – nye bilder åpnes automatisk.</small>`;
+  }catch(e){}
+}
+$('watchdir').onclick=()=>startWatch(false);
+$('watchnew').onclick=()=>{if(watchT)stopWatch();startWatch(true)};
+
+/* ---------- les merkelapp (OCR) ---------- */
+let ocrWorker=null;
+const withTimeout=(p,ms,m)=>{let t;return Promise.race([p,new Promise((_,rej)=>{t=setTimeout(()=>rej(new Error(m)),ms)})]).finally(()=>clearTimeout(t))};
+const OCR_DEFAULT={script:'https://cdn.jsdelivr.net/npm/tesseract.js@7/dist/tesseract.min.js',opts:{}};
+function loadScript(src){return new Promise((res,rej)=>{if(window.Tesseract)return res();const t=document.createElement('script');t.src=src;t.onload=res;t.onerror=()=>rej(new Error('Kunne ikke laste tekstleseren (trenger internett første gang).'));document.head.appendChild(t)})}
+async function getOcr(){
+  if(ocrWorker)return ocrWorker;
+  const cfg=window.OCR_CFG||OCR_DEFAULT,tip=' Sjekk nettet (Wi-Fi), åpne siden i nettleseren (ikke i forhåndsvisning i Filer-appen), eller skriv navn for hånd.';
+  await withTimeout(loadScript(cfg.script),30000,'Tekstleseren lastet ikke på 30 s.'+tip);
+  const opts=Object.assign({},cfg.opts||{},{logger:m=>{if(m&&typeof m.progress==='number'&&$('labinfo').textContent.startsWith('Leser merkelapp'))$('labinfo').textContent='Leser merkelapp … '+Math.round(m.progress*100)+' %'}});
+  const w=await withTimeout(Tesseract.createWorker('eng',1,opts),120000,'Tekstleseren startet ikke på 2 minutter.'+tip);await w.setParameters({tessedit_pageseg_mode:'11'});
+  return ocrWorker=w;
+}
+function parseLabel(text,words){ // skytternummer (største tall), klasse (LV100/LV200/HV100/HV200) og match. Navn leses bevisst ikke. Skive-/benknummer ignoreres (alltid lik).
+  const t=(text||'').replace(/[|_•·]+/g,' ').replace(/[ \t]+/g,' ');
+  let cls='',match='',nr='',m;
+  if((m=t.match(/\b([LH])\s?V\s?(\d{3})\b/i)))cls=(m[1]+'V'+m[2]).toUpperCase();
+  if((m=t.match(/\b(?:series|serie|match|runde|omgang|relay|round)\s*:?\s*(\d{1,2}|WU|W\.?U\.?)\b/i)))match='Match '+m[1].replace(/\./g,'').toUpperCase();
+  if(!match&&cls&&(m=t.match(/\b[LH]\s?V\s?\d{3}[\s\-–—:,]*(WU|W\.?U\.?|[1-5])\b/i)))match='Match '+m[1].replace(/\./g,'').toUpperCase(); // NBSK-lapp: «LV 100 · WU» / «HV 200 · 3»
+  let bh=0;
+  for(const w of words||[]){const d=(w.text||'').replace(/\D/g,'');
+    if(d.length>=1&&d.length<=4&&d.length>=0.6*w.text.length&&w.h>bh){bh=w.h;nr=d}}
+  if(!nr)for(const l of t.split(/\n+/)){const x=l.trim();if(/^\d{1,4}$/.test(x)){nr=x;break}}
+  return {nr,cls,match};
+}
+async function readLabel(auto){
+  const q=normRect(S.lab),x0=Math.max(0,Math.floor(q.x0)),y0=Math.max(0,Math.floor(q.y0)),w=Math.min(S.img.width,Math.ceil(q.x1))-x0,h=Math.min(S.img.height,Math.ceil(q.y1))-y0;
+  $('labinfo').textContent='Leser merkelapp … (første gang lastes språkdata fra internett)';
+  try{
+    const wk=await getOcr();let best=null;
+    for(const rot of [0,90,270,180]){
+      const up=Math.max(1,Math.min(4,Math.ceil(900/Math.max(w,h)))),c=document.createElement('canvas'),sw=((rot%180)?h:w)*up,sh=((rot%180)?w:h)*up;c.width=sw;c.height=sh;const x=c.getContext('2d');
+      x.fillStyle='#fff';x.fillRect(0,0,sw,sh);x.translate(sw/2,sh/2);x.rotate(rot*Math.PI/180);x.imageSmoothingQuality='high';x.drawImage(S.img,x0,y0,w,h,-w*up/2,-h*up/2,w*up,h*up);
+      const r=await wk.recognize(c,{},{blocks:true}),words=[];
+      for(const bl of r.data.blocks||[])for(const pa of bl.paragraphs)for(const li of pa.lines)for(const wd of li.words)words.push({text:wd.text,h:wd.bbox.y1-wd.bbox.y0,bb:wd.bbox});
+      const p=parseLabel(r.data.text,words);
+      const score=(p.match?60:0)+(p.cls?30:0)+(p.nr?10:0)+r.data.confidence/10;
+      if(!best||score>best.score)best={score,p,text:r.data.text,c,words};
+      if(p.match&&p.cls)break;
+    }
+    // lite tekst under det store nummeret (klasse · runde) overses ofte på hele lappen: les den nederste stripen for seg, forstørret
+    if(!best.p.match||!best.p.cls){
+      const C=best.c,sy=Math.floor(C.height*0.6),sh=C.height-sy,up=Math.max(2,Math.min(4,Math.ceil(1000/C.width))),c2=document.createElement('canvas');
+      c2.width=C.width*up;c2.height=sh*up;const x2=c2.getContext('2d');x2.fillStyle='#fff';x2.fillRect(0,0,c2.width,c2.height);x2.imageSmoothingQuality='high';x2.drawImage(C,0,sy,C.width,sh,0,0,c2.width,c2.height);
+      const r2=await wk.recognize(c2,{},{}),p2=parseLabel(r2.data.text,[]);
+      if(!best.p.cls&&p2.cls)best.p.cls=p2.cls;if(!best.p.match&&p2.match)best.p.match=p2.match;}
+    { // det store skytternummeret: les det største ordet på nytt, bare sifre (tekstleseren tolker ellers «105» som «L405» o.l.)
+      const all=(best.words||[]).filter(w=>w.bb),ws=all.slice().sort((x,y)=>y.h-x.h),med=ws.length>2?ws[Math.floor(ws.length/2)].h:0,dg2=ws.filter(w=>(w.text.match(/\d/g)||[]).length>=2&&(w.text.match(/[A-Za-z]/g)||[]).length<=1),big=dg2[0]||ws.find(w=>/\d/.test(w.text)&&!/[A-Za-z]{2}/.test(w.text))||ws[0];
+      if(big&&(ws.length<3||big.h>=1.4*med)){
+        const pd=Math.round(0.12*big.h),bx0=Math.max(0,big.bb.x0-pd),by0=Math.max(0,big.bb.y0-pd),bw=Math.min(best.c.width,big.bb.x1+pd)-bx0,bh=Math.min(best.c.height,big.bb.y1+pd)-by0;
+        const c3=document.createElement('canvas'),sc=Math.min(1,160/bh);c3.width=Math.round(bw*sc)+40;c3.height=Math.round(bh*sc)+40;const x3=c3.getContext('2d');x3.fillStyle='#fff';x3.fillRect(0,0,c3.width,c3.height);x3.drawImage(best.c,bx0,by0,bw,bh,20,20,c3.width-40,c3.height-40);
+        try{await wk.setParameters({tessedit_char_whitelist:'0123456789',tessedit_pageseg_mode:'7'});const r3=await wk.recognize(c3,{},{});const dg=(r3.data.text||'').replace(/\D/g,'');if(dg.length>=1&&dg.length<=4)best.p.nr=dg}catch(e){}
+        try{await wk.setParameters({tessedit_char_whitelist:'',tessedit_pageseg_mode:'11'})}catch(e){}}
+    }
+    { // skytternummer: egen siffer-pass (kun 0–9) over hele lappen; tekstleserens egen sikkerhet skiller riktig tall fra støy (årstall, klasse, resultat skrevet for hånd)
+      try{let cand=null;
+        for(const psm of ['6','11']){
+          await wk.setParameters({tessedit_char_whitelist:'0123456789',tessedit_pageseg_mode:psm});
+          const rd=await wk.recognize(best.c,{},{blocks:true});
+          for(const bl of rd.data.blocks||[])for(const pa of bl.paragraphs)for(const li of pa.lines)for(const wd of li.words){
+            const t=(wd.text||'').trim();if(/^\d{2,4}$/.test(t)&&wd.confidence>=70&&(!cand||wd.confidence>cand.conf))cand={t,conf:wd.confidence}}
+          if(cand&&cand.conf>=90)break}
+        if(!cand){ // streker fra rammelinjene går ofte gjennom nummeret: les en tett, forstørret stripe rett over klasselinjen (nummeret står sentrert over «HV 200 / Serie …»)
+          const ws=(best.words||[]).filter(w=>w.bb&&/^(?:[LH]\s?V|[LH]V\d{3}|Serie|Skive|100|200)$/i.test(w.text));
+          if(ws.length){const A=ws.slice().sort((x,y)=>x.bb.y0-y.bb.y0)[0],lh=Math.max(10,A.bb.y1-A.bb.y0),near=ws.filter(w=>w.bb.y0<A.bb.y0+6*lh),
+              cx=(Math.min(...near.map(w=>w.bb.x0))+Math.max(...near.map(w=>w.bb.x1)))/2,C=best.c,
+              sx0=Math.max(0,Math.round(cx-6*lh)),sx1=Math.min(C.width,Math.round(cx+6*lh)),sy0=Math.max(0,Math.round(A.bb.y0-6.5*lh)),sy1=Math.max(sy0+10,Math.round(A.bb.y0-0.05*lh));
+            const sc=Math.max(1,Math.min(4,220/(sy1-sy0))),cs=document.createElement('canvas');cs.width=Math.round((sx1-sx0)*sc)+40;cs.height=Math.round((sy1-sy0)*sc)+40;
+            const xs=cs.getContext('2d');xs.fillStyle='#fff';xs.fillRect(0,0,cs.width,cs.height);xs.imageSmoothingQuality='high';xs.drawImage(C,sx0,sy0,sx1-sx0,sy1-sy0,20,20,cs.width-40,cs.height-40);
+            for(const psm of ['7','6']){await wk.setParameters({tessedit_char_whitelist:'0123456789',tessedit_pageseg_mode:psm});
+              const rs=await wk.recognize(cs,{},{blocks:true});
+              for(const bl of rs.data.blocks||[])for(const pa of bl.paragraphs)for(const li of pa.lines)for(const wd of li.words){const t=(wd.text||'').trim();if(/^\d{2,4}$/.test(t)&&wd.confidence>=70&&(!cand||wd.confidence>cand.conf))cand={t,conf:wd.confidence}}
+              if(cand)break}}}
+        if(cand)best.p.nr=cand.t}catch(e){}
+      try{await wk.setParameters({tessedit_char_whitelist:'',tessedit_pageseg_mode:'11'})}catch(e){}
+    }
+    const p=best.p,parts=[p.nr,p.cls,p.match];
+    const nm=parts.filter(Boolean).join(' ');
+    if(!nm){$('labinfo').textContent=auto?'Merkelappen ble ikke lest automatisk. Velg «Merkelapp» og dra rundt lappen, eller skriv navn for hånd.':'Fant ingen tekst. Dra rektangelet tettere rundt lappen, eller skriv navn for hånd.';return false}
+    $('rname').value=nm;S.labelInfo=p;
+    if(p.cls){const d=/100/.test(p.cls)?'100':'200';if($('dist').value!==d){$('dist').value=d;$('dist').onchange()}}
+    $('labinfo').textContent=`Lest: nr ${p.nr||'?'} · klasse ${p.cls||'?'} · ${p.match||'match ?'}. Rett opp i «Navn» ved behov.`;
+    if(!auto)msg('Merkelapp lest og satt inn i «Navn».');
+    return !!(p.nr||p.cls);
+  }catch(e){$('labinfo').textContent='Kunne ikke lese merkelappen: '+e.message+' Skriv navn for hånd.';return false}
+}
+$('file').onchange=e=>e.target.files[0]&&loadImage(e.target.files[0]);
+$('filecam').onchange=e=>{e.target.files[0]&&loadImage(e.target.files[0]);e.target.value=''};
+(function(){if(matchMedia('(pointer:coarse)').matches)$('file').accept='image/*'; // iOS/Android gir da ferdig JPEG (HEIC konverteres)
+ let st=1;const H=['22%','46%','72%'];$('sidetoggle').onclick=()=>{st=(st+1)%3;$('side').style.height=H[st];fit();draw()}})();
+['dragover','drop'].forEach(ev=>document.body.addEventListener(ev,e=>{e.preventDefault();if(ev==='drop'&&e.dataTransfer.files[0])loadImage(e.dataTransfer.files[0])}));
+$('rotL').onclick=()=>rotate(false);$('rotR').onclick=()=>rotate(true);
+$('zin').onclick=()=>zoomAt(cv.clientWidth/2,cv.clientHeight/2,1.3);$('zout').onclick=()=>zoomAt(cv.clientWidth/2,cv.clientHeight/2,1/1.3);
+$('zfit').onclick=()=>{fit();draw()};
+$('autocalbtn').onclick=()=>{if(!S.img)return msg('Åpne et bilde først.');S.cal=[];autoCalibrate();msg(S.autoSq?'Skala satt automatisk fra den svarte firkanten.':'Fant ikke firkanten. Kalibrer for hånd.')};
+$('calclr').onclick=()=>{S.cal=[];update()};
+$('calmm').oninput=update;$('dia').oninput=update;$('n').oninput=update;$('stype').onchange=()=>{try{localStorage.setItem('brgm.stype',$('stype').value)}catch(e){}$('dist').onchange()};
+try{$('stype').value=localStorage.getItem('brgm.stype')||'norsk'}catch(e){}
+$('dist').onchange=()=>{fillRefs();const d=$('dist').value;if(d==='100'){const sv=$('stype').value==='svensk';$("fw").value=sv?88.8:89.8;$("fh").value=sv?120.1:120.8}else if(d==='200'){$("fw").value=176.8;$('fh').value=176.8}showFrameInfo();update()};
+$('thr').oninput=()=>$('thrv').textContent=+$('thr').value?$('thr').value:'auto';
+$('ref').onchange=()=>{const v=$('ref').value;if(v)$('calmm').value=v;update()};
+$('auto').onclick=autoDetect;
+$('clrholes').onclick=()=>{S.holes=[];S.torn=false;update()};
+function lastHole(){if(S.holes.length){S.holes.pop();update()}}
+$('lasthole').onclick=lastHole;
+document.addEventListener('keydown',e=>{const t=e.target&&e.target.tagName;if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA')return;
+  if(S.holes.length&&S.sel!=null&&S.sel>=S.holes.length)S.sel=null;
+  if(e.key==='['||e.key===']'){if(!S.holes.length)return;const n=S.holes.length;S.sel=S.sel==null?(e.key===']'?0:n-1):(S.sel+(e.key===']'?1:n-1))%n;renderRes();draw();e.preventDefault();return}
+  if(e.key==='Escape'&&S.sel!=null){S.sel=null;renderRes();draw();return}
+  if(S.sel!=null&&S.scale&&/^Arrow(Left|Right|Up|Down)$/.test(e.key)){
+    const st=(e.shiftKey?0.5:(e.ctrlKey||e.metaKey)?0.01:0.05)/S.scale,h=S.holes[S.sel];
+    if(e.key==='ArrowLeft')h.x-=st;else if(e.key==='ArrowRight')h.x+=st;else if(e.key==='ArrowUp')h.y-=st;else h.y+=st;
+    renderRes();draw();e.preventDefault();return}
+  if(e.key==='Backspace'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z')){e.preventDefault();lastHole()}});
+$('clrroi').onclick=()=>{S.roi=null;draw()};
+function fillRefs(){const l=REFS[$('dist').value]||[];$('ref').innerHTML='<option value="">Egendefinert</option>'+l.map(([a,v])=>`<option value="${v}">${a}</option>`).join('')}
+fillRefs();
+window.addEventListener('resize',()=>{fit();draw()});
+
+/* ---------- tabell / CSV ---------- */
+function renderRows(){
+  const t=$('rows');
+  t.innerHTML='<tr><th>Navn</th><th>m</th><th>CTC mm</th><th>MOA</th><th>Straff</th><th>Total mm</th><th>Total MOA</th><th></th></tr>'+
+   S.rows.map((r,i)=>`<tr><td style="text-align:left">${r.name}</td><td>${r.dist}</td><td>${f2(r.ctc)}</td><td>${f2(r.ctc/moaMm(r.dist),3)}</td><td>${r.pen}</td><td>${f2(r.total)}</td><td>${f2(r.total/moaMm(r.dist),3)}</td><td><button data-i="${i}">✕</button></td></tr>`).join('');
+  const mean=S.rows.length?S.rows.reduce((a,r)=>a+r.total/moaMm(r.dist),0)/S.rows.length:null;
+  if(mean!==null)t.insertAdjacentHTML('beforeend',`<tr><th colspan=6 style="text-align:right">Snitt (MOA, ${S.rows.length} grupper)</th><th>${f2(mean,3)}</th><th></th></tr>`);
+  t.querySelectorAll('button').forEach(b=>b.onclick=()=>{S.rows.splice(+b.dataset.i,1);saveRows()});
+}
+function saveRows(){try{localStorage.setItem('brgm.rows',JSON.stringify(S.rows))}catch(e){}renderRows()}
+try{const v=JSON.parse(localStorage.getItem('brgm.view')||'null');if(v&&typeof v==='object')Object.assign(VS,{ring:v.ring||VS.ring,col:v.col||VS.col,th:+v.th||VS.th,op:+v.op||VS.op,ref:+v.ref||0})}catch(e){}
+syncView();syncFilt();
+document.querySelectorAll('.rbtn button').forEach(b=>b.onclick=()=>{$('ringmm').value=b.dataset.rm;try{localStorage.setItem('brgm.ringmm',$('ringmm').value)}catch(e){}syncView();draw()});
+const oldRing=$('ringmm').oninput;$('ringmm').oninput=()=>{oldRing&&oldRing();syncView()};
+$('v_style').onchange=()=>{VS.ring=$('v_style').value;saveView();draw()};
+$('v_col').onchange=()=>{VS.col=$('v_col').value;saveView();draw()};
+$('v_th').oninput=()=>{VS.th=+$('v_th').value;syncView();saveView();draw()};
+$('v_op').oninput=()=>{VS.op=+$('v_op').value/100;syncView();saveView();draw()};
+$('v_ref').onchange=()=>{VS.ref=+$('v_ref').value;saveView();draw()};
+$('f_ch').onchange=()=>{F.ch=$('f_ch').value;filtChanged()};
+$('f_bri').oninput=()=>{F.bri=+$('f_bri').value;filtChanged()};
+$('f_con').oninput=()=>{F.con=+$('f_con').value;filtChanged()};
+$('f_gam').oninput=()=>{F.gam=+$('f_gam').value;filtChanged()};
+$('f_thr').oninput=()=>{F.thr=+$('f_thr').value;filtChanged()};
+$('f_inv').onchange=()=>{F.inv=$('f_inv').checked;filtChanged()};
+$('f_reset').onclick=()=>{Object.assign(F,FD);FC=null;filtChanged()};
+$('addrow').onclick=async()=>{
+  const r=analyse();if(!r||!r.g||r.inside<2)return msg('Ingen gyldig gruppe å lagre.');
+  {const c=calCheck();if(c&&c.lv==='r'&&!confirm(tr('Kalibreringen er usikker:\n\n'+c.t+'\n\nLegge i tabell likevel?')))return}
+  S.rows.push({name:$('rname').value||('Gruppe '+(S.rows.length+1)),dist:r.dist,dia:r.dia,n:r.inside,ctc:r.g.ctc,pen:r.pen,total:r.official});
+  saveRows();
+  if($('autosave').checked)await saveMeasured();
+  if($('cleardone').checked){const nm=$('rname').value||('Gruppe '+S.rows.length);
+    S.auto={};S.img=null;S.orig=null;S.rect=null;S.autoScale=null;S.quad=[];S.cal=[];S.scale=null;S.frame=[];S.roi=null;S.holes=[];S.lab=null;S.ruler=[];S.torn=false;S.labelInfo=null;
+    $('rname').value='';$('miss').value=0;$('labinfo').textContent='';update();draw();
+    msg(`«${nm}» er lagt i tabellen, og bildet er tømt. Åpne neste skive.`);}
+  else{$('rname').value='';if(!$('autosave').checked)msg('Lagt til i tabellen.');}
+};
+$('clrrows').onclick=()=>{if(confirm(tr('Tømme tabellen?'))){S.rows=[];saveRows()}};
+$('csv').onclick=()=>{
+  const en=I18N.lang==='en';
+  const head=en?['Name','Distance m','CTC mm','CTC MOA','Penalty (MOA)','Total mm','Total MOA']:['Navn','Avstand m','CTC mm','CTC MOA','Straff (MOA)','Total mm','Total MOA'];
+  const n=v=>{if(v===undefined||v===null||!isFinite(v))return '';const s=String(+(+v).toFixed(3));return en?s:s.replace('.',',')};
+  const sep=en?',':';',q=s=>{s=String(en?I18N.trText(s):s);return en||/[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  const lines=[head.join(sep)].concat(S.rows.map(r=>[q(r.name),r.dist,n(r.ctc),n(r.ctc/moaMm(r.dist)),r.pen,n(r.total),n(r.total/moaMm(r.dist))].join(sep)));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv'}));a.download=en?'nidaros-ctc-groups.csv':'benchrest-grupper.csv';a.click();
+};
+$('langbtn').onclick=()=>{I18N.set(I18N.lang==='en'?'no':'en');if(LASTMSG)msg(LASTMSG);draw()};
+I18N.start();
+renderRows();draw();
+</script>
+</body>
+</html>
