@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nidaros CTC v2.45</title>
+<title>Nidaros CTC v2.46</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font:14px/1.4 system-ui,Segoe UI,sans-serif;color:#1c1f24;background:#eef0f3;height:100vh;display:flex;flex-direction:column}
@@ -65,8 +65,8 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </head>
 <body>
 <header>
-  <h1 title="Gruppemåler for NBSK-stevner på Jonsvatnet">Nidaros CTC <small style="font-weight:400;opacity:.95">v2.45</small></h1>
-  <input type="file" id="file" accept="image/*,.heic,.heif,.tif,.tiff">
+  <h1 title="Gruppemåler for NBSK-stevner på Jonsvatnet">Nidaros CTC <small style="font-weight:400;opacity:.95">v2.46</small></h1>
+  <input type="file" id="file" accept="image/*,.heic,.heif,.tif,.tiff,.pdf,application/pdf">
   <label id="pickl" for="file">📁 Velg bilde</label>
   <label id="camlbl">📷 Ta bilde<input type="file" id="filecam" accept="image/*" capture="environment"></label>
   <button id="sidetoggle" title="Større kart / større meny">⇅ Meny</button>
@@ -179,7 +179,7 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
       <small>NBSF Vedtekter 2016 §3.6.13–3.6.17: Gruppestørrelse er største <b>senter-til-senter</b>-avstand mellom ytterhullene (ytterkant til ytterkant minus kaliber). Kun hull innenfor eller tangerende rammen telles. 1 MOA tillegg per hull utenfor rammen og per manglende skudd: 29,09 mm (100 m), 58,18 mm (200 m), 87,27 mm (300 m), 145,45 mm (500 m).</small>
     </fieldset>
     <details id="about"><summary style="cursor:pointer;font-weight:600;margin:8px 0 6px">Om Nidaros CTC</summary>
-    <fieldset class="vfs"><legend>Nidaros CTC v2.45</legend>
+    <fieldset class="vfs"><legend>Nidaros CTC v2.46</legend>
       <div><b>Gruppemåler for NBSK-stevner på Jonsvatnet.</b> Måler gruppestørrelse (senter-til-senter) fra skann eller foto av skiver.</div>
       <div style="margin-top:6px">© 2026 C. Lauvrud · <a href="mailto:lauvrud@gmail.com">lauvrud@gmail.com</a></div>
       <div style="margin-top:6px"><b>Lisens:</b> <a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noopener">PolyForm Noncommercial 1.0.0</a>. Gratis for privat bruk og for ideelle foreninger (skytterlag, trening, stevner uten fortjeneste). <b>All kommersiell bruk, videresalg eller bruk i kommersielle produkter krever skriftlig tillatelse.</b> Programmet leveres uten garanti; resultatet er et hjelpemiddel, og måleansvarlig står for den endelige bedømmingen.</div>
@@ -377,7 +377,7 @@ const I18N=(()=>{
     ['Fil: TIFF ','File: TIFF '],[' → vist ',' → shown at '],['(nedskalert ','(downscaled '],['. Skalaen er den samme.','. The scale is the same.'],[' (full oppløsning).',' (full resolution).'],
     [' Skala satt fra filens dpi.',' Scale set from the dpi of the file.'],
     ['Kunne ikke lese TIFF-filen: ','Could not read the TIFF file: '],['. Lagre skanningen som JPG, PNG eller ukomprimert/LZW-TIFF.','. Save the scan as JPG, PNG or uncompressed/LZW TIFF.'],
-    ['Kunne ikke åpne bildet (','Could not open the image ('],['Kunne ikke lese filen (','Could not read the file ('],['Tekstleseren lastet ikke på 30 s.','The text reader did not load within 30 s.'],['Tekstleseren startet ikke på 2 minutter.','The text reader did not start within 2 minutes.'],[' Sjekk nettet (Wi-Fi), åpne siden i nettleseren (ikke i forhåndsvisning i Filer-appen), eller skriv navn for hånd.',' Check the network (Wi-Fi), open the page in the browser (not in the Files app preview), or type the name by hand.'],[/Leser merkelapp … (\d+) %/,'Reading label … $1 %'],['). Ligger bildet i iCloud, må det lastes ned til telefonen først. Prøv ellers «Ta bilde».','). If the image is in iCloud, it must be downloaded to the phone first. Otherwise try “Take photo”.'],['). Bruk JPG eller PNG.','). Use JPG or PNG.'],
+    ['Kunne ikke åpne bildet (','Could not open the image ('],['Kunne ikke lese filen (','Could not read the file ('],['PDF: leser side 1 …','PDF: reading page 1 …'],[/PDF har (\d+) sider – side 1 er åpnet\./,'The PDF has $1 pages – page 1 is open.'],['Kunne ikke åpne PDF: ','Could not open the PDF: '],['PDF-leseren lastet ikke på 30 s. Sjekk nettet, eller lagre siden som bilde.','The PDF reader did not load within 30 s. Check the network, or save the page as an image.'],['Kunne ikke åpne PDF-filen.','Could not open the PDF file.'],['Tekstleseren lastet ikke på 30 s.','The text reader did not load within 30 s.'],['Tekstleseren startet ikke på 2 minutter.','The text reader did not start within 2 minutes.'],[' Sjekk nettet (Wi-Fi), åpne siden i nettleseren (ikke i forhåndsvisning i Filer-appen), eller skriv navn for hånd.',' Check the network (Wi-Fi), open the page in the browser (not in the Files app preview), or type the name by hand.'],[/Leser merkelapp … (\d+) %/,'Reading label … $1 %'],['). Ligger bildet i iCloud, må det lastes ned til telefonen først. Prøv ellers «Ta bilde».','). If the image is in iCloud, it must be downloaded to the phone first. Otherwise try “Take photo”.'],['). Bruk JPG eller PNG.','). Use JPG or PNG.'],
     ['HEIC-bilde: konverterer … (første gang lastes en konverterer fra internett)','HEIC image: converting … (the first time, a converter is loaded from the internet)'],
     ['Kunne ikke konvertere HEIC (','Could not convert HEIC ('],['). Eksporter som JPG fra telefonen, eller installer «HEIF-bildeutvidelser» fra Microsoft Store.','). Export as JPG from the phone, or install “HEIF Image Extensions” from the Microsoft Store.'],
     ['Ingen tilgang til internett','No internet access'],
@@ -767,7 +767,12 @@ async function loadImage(file){
       else{restoreDpi();S.tiffInfo='Fil: TIFF uten oppløsning (dpi) – kalibrer som vanlig.'}
       setImage(t.canvas);msg(S.tiffInfo.replace(/<[^>]+>/g,'')+(S.dpiAuto?' Skala satt fra filens dpi.':''));return}
     catch(e){try{bmp=await createImageBitmap(file)}catch(e2){return msg('Kunne ikke lese TIFF-filen: '+(e.message||e)+'. Lagre skanningen som JPG, PNG eller ukomprimert/LZW-TIFF.')}}
-    restoreDpi();setImage(bmp);return}
+    restoreDpi();setImage(capImg(bmp));return}
+  if(head&&String.fromCharCode(...head.slice(0,4))==='%PDF'){
+    restoreDpi();msg('PDF: leser side 1 …');
+    try{const r=await decodePdf(file);setImage(r.canvas);S.tiffInfo=`Fil: PDF, side 1${r.pages>1?' av '+r.pages:''}. Skala er ikke satt fra PDF – ramma og firkanten brukes.`;renderSteps();if(r.pages>1)msg('PDF har '+r.pages+' sider – side 1 er åpnet.')}
+    catch(e){msg('Kunne ikke åpne PDF: '+(e.message||e))}
+    return}
   restoreDpi();
   let isHeic=/\.hei[cf]$/i.test(file.name||'')||/hei[cf]/i.test(file.type||'');
   try{const h16=new Uint8Array(await file.slice(0,16).arrayBuffer());if(String.fromCharCode(...h16.slice(4,8))==='ftyp'&&/^(hei|hev|mif1|msf1)/.test(String.fromCharCode(...h16.slice(8,12))))isHeic=true}catch(e){}
@@ -777,7 +782,7 @@ async function loadImage(file){
       let buf=null;try{buf=await file.arrayBuffer()}catch(e3){return msg('Kunne ikke lese filen ('+(e3.message||e3)+'). Ligger bildet i iCloud, må det lastes ned til telefonen først. Prøv ellers «Ta bilde».')}
       try{bmp=await createImageBitmap(new Blob([buf],{type:file.type||'image/jpeg'}))}
       catch(e4){try{bmp=await decodeViaImg(buf,file.type)}catch(e5){return msg('Kunne ikke åpne bildet ('+(e.message||e)+'). Bruk JPG eller PNG.')}}
-      if(bmp){setImage(bmp);return}
+      if(bmp){setImage(capImg(bmp));return}
     }
     msg('HEIC-bilde: konverterer … (første gang lastes en konverterer fra internett)');
     try{
@@ -787,8 +792,22 @@ async function loadImage(file){
       bmp=await createImageBitmap(out);
     }catch(e2){return msg('Kunne ikke konvertere HEIC ('+(e2.message||e2)+'). Eksporter som JPG fra telefonen, eller installer «HEIF-bildeutvidelser» fra Microsoft Store.')}
   }
-  setImage(bmp);
+  setImage(capImg(bmp));
 }
+const PDF_DEFAULT={script:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',worker:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'};
+function capImg(src){ // hindrer at store mobilbilder sprenger minnet (iOS Safari lukker fanen): maks 8 MP på mobil/nettbrett, 16 MP ellers
+  const W=src.width,H=src.height,cap=COARSE?8e6:16e6;if(W*H<=cap)return src;
+  const f=Math.sqrt(cap/(W*H)),c=document.createElement('canvas');c.width=Math.round(W*f);c.height=Math.round(H*f);
+  const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,c.width,c.height);if(src.close)src.close();return c}
+async function decodePdf(file){
+  const cfg=window.PDF_CFG||PDF_DEFAULT;
+  await withTimeout(loadScript2(cfg.script,()=>window.pdfjsLib),30000,'PDF-leseren lastet ikke på 30 s. Sjekk nettet, eller lagre siden som bilde.');
+  pdfjsLib.GlobalWorkerOptions.workerSrc=cfg.worker;
+  const pdf=await withTimeout(pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,60000,'Kunne ikke åpne PDF-filen.');
+  const pg=await pdf.getPage(1),v1=pg.getViewport({scale:1}),cap=COARSE?8e6:16e6;
+  const sc=Math.min(300/72,Math.sqrt(cap/(v1.width*v1.height))),vp=pg.getViewport({scale:sc}),c=document.createElement('canvas');
+  c.width=Math.round(vp.width);c.height=Math.round(vp.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  await pg.render({canvasContext:x,viewport:vp}).promise;return {canvas:c,pages:pdf.numPages}}
 async function decodeViaImg(buf,type){ // via <img>, nedskalert til maks 16 MP
   const url=URL.createObjectURL(new Blob([buf],{type:type||'image/jpeg'}));
   try{const im=new Image();im.src=url;await im.decode();
@@ -1522,7 +1541,7 @@ async function saveMeasured(){
       const put=async(f,b)=>{const h=await sub.getFileHandle(f,{create:true}),w=await h.createWritable();await w.write(b);await w.close()};
       await put('maalt.png',ann);
       await put('bilde.png',await toBlob(S.img));
-      await put('data.json',JSON.stringify({program:'Nidaros CTC v2.45',navn:name,tidspunkt:new Date().toISOString(),avstand_m:+$('dist').value,kulediameter_mm:+$('dia').value,skala_mm_per_piksel:S.scale,
+      await put('data.json',JSON.stringify({program:'Nidaros CTC v2.46',navn:name,tidspunkt:new Date().toISOString(),avstand_m:+$('dist').value,kulediameter_mm:+$('dia').value,skala_mm_per_piksel:S.scale,
         ctc_mm:r&&r.g?r.g.ctc:null,straff_antall:r?r.pen:null,straff_mm:r?r.penMm:null,resultat_mm:r&&r.g?r.official:null,skudd_utenfor_ramma_manuelt:r?r.miss:0,
         hull_piksler:S.holes.map(h=>({x:+h.x.toFixed(1),y:+h.y.toFixed(1)}))},null,2));
       msg(`Lagret i «${dirHandle.name}/${fn}» (maalt.png, bilde.png, data.json).`);return true;
