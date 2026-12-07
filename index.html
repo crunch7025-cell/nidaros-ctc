@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nidaros CTC v2.52</title>
+<title>Nidaros CTC v2.55</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font:14px/1.4 system-ui,Segoe UI,sans-serif;color:#1c1f24;background:#eef0f3;height:100vh;display:flex;flex-direction:column}
@@ -65,7 +65,7 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </head>
 <body>
 <header>
-  <h1 title="Gruppemåler for NBSK-stevner på Jonsvatnet">Nidaros CTC <small style="font-weight:400;opacity:.95">v2.52</small></h1>
+  <h1 title="Gruppemåler for NBSK-stevner på Jonsvatnet">Nidaros CTC <small style="font-weight:400;opacity:.95">v2.55</small></h1>
   <input type="file" id="file"> <!-- uten accept: iOS gråer ellers ut PDF/TIFF/HEIC i filvelgeren; typen sjekkes i loadImage -->
   <label id="pickl" for="file">📁 Velg bilde</label>
   <label id="camlbl">📷 Ta bilde<input type="file" id="filecam" accept="image/*" capture="environment"></label>
@@ -179,7 +179,7 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
       <small>NBSF Vedtekter 2016 §3.6.13–3.6.17: Gruppestørrelse er største <b>senter-til-senter</b>-avstand mellom ytterhullene (ytterkant til ytterkant minus kaliber). Kun hull innenfor eller tangerende rammen telles. 1 MOA tillegg per hull utenfor rammen og per manglende skudd: 29,09 mm (100 m), 58,18 mm (200 m), 87,27 mm (300 m), 145,45 mm (500 m).</small>
     </fieldset>
     <details id="about"><summary style="cursor:pointer;font-weight:600;margin:8px 0 6px">Om Nidaros CTC</summary>
-    <fieldset class="vfs"><legend>Nidaros CTC v2.52</legend>
+    <fieldset class="vfs"><legend>Nidaros CTC v2.55</legend>
       <div><b>Gruppemåler for NBSK-stevner på Jonsvatnet.</b> Måler gruppestørrelse (senter-til-senter) fra skann eller foto av skiver.</div>
       <div style="margin-top:6px">© 2026 C. Lauvrud · <a href="mailto:lauvrud@gmail.com">lauvrud@gmail.com</a></div>
       <div style="margin-top:6px"><b>Lisens:</b> <a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noopener">PolyForm Noncommercial 1.0.0</a>. Gratis for privat bruk og for ideelle foreninger (skytterlag, trening, stevner uten fortjeneste). <b>All kommersiell bruk, videresalg eller bruk i kommersielle produkter krever skriftlig tillatelse.</b> Programmet leveres uten garanti; resultatet er et hjelpemiddel, og måleansvarlig står for den endelige bedømmingen.</div>
@@ -798,7 +798,7 @@ async function loadImage(file){
 const PDF_DEFAULT={script:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',worker:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'};
 function capImg(src){ // hindrer at store mobilbilder sprenger minnet (iOS Safari lukker fanen): maks 8 MP på mobil/nettbrett, 16 MP ellers
   const W=src.width,H=src.height,cap=COARSE?8e6:16e6;if(W*H<=cap)return src;
-  const f=Math.sqrt(cap/(W*H)),c=document.createElement('canvas');c.width=Math.round(W*f);c.height=Math.round(H*f);
+  const f=Math.sqrt(cap/(W*H)),c=document.createElement('canvas');c._capF=f;c.width=Math.round(W*f);c.height=Math.round(H*f);
   const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,c.width,c.height);if(src.close)src.close();return c}
 async function decodePdf(file){
   const cfg=window.PDF_CFG||PDF_DEFAULT;
@@ -817,13 +817,15 @@ async function decodeViaImg(buf,type){ // via <img>, nedskalert til maks 16 MP
     c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c}
   finally{URL.revokeObjectURL(url)}}
 function loadScript2(src,ready){return new Promise((res,rej)=>{if(ready())return res();const t=document.createElement('script');t.src=src;t.onload=res;t.onerror=()=>rej(new Error('Ingen tilgang til internett'));document.head.appendChild(t)})}
+function dpiEff(){return (+$('dpi').value||0)*(S.capF||1)}
 function setImage(src){
+  S.capF=src&&src._capF||1; // nedskaleringsfaktor fra capImg: dpi-feltet gjelder originalen
   const c=document.createElement('canvas');c.width=src.width;c.height=src.height;
   c.getContext('2d',{willReadFrequently:true}).drawImage(src,0,0);
   S.auto={};S.scanFrame=null;S.frameNote=null;S.lab=null;S.ruler=[];S.img=c;S.orig=null;S.rect=null;S.autoScale=null;S.quad=[];S.cal=[];S.scale=null;S.frame=[];S.roi=null;S.holes=[];S.torn=false;$('miss').value=0;
   $('calinfo').innerHTML='<small>Ikke kalibrert.</small>';S.autoSq=null;try{S.autoSq=autoSquare()}catch(e){}
   fit();draw();update();updateRectUI();autoCalInfo();logAutoCal();msg('Steg 1 (valgfritt): klikk de fire hjørnene av ramma, og trykk «Rett opp bilde». Eller gå rett til steg 2: kalibrer.');
-  if($('usedpi').checked&&+$('dpi').value>0){document.querySelector('input[name=mode][value=roi]').click();msg(`Skala satt fra skannerens oppløsning (${$('dpi').value} dpi) – ingen retting eller kalibrering trengs. Dra et rektangel rundt gruppa.`)}
+  if($('usedpi').checked&&+$('dpi').value>0){document.querySelector('input[name=mode][value=roi]').click();msg(`Skala satt fra skannerens oppløsning (${f2(dpiEff(),0)} dpi) – ingen retting eller kalibrering trengs. Dra et rektangel rundt gruppa.`)}
   setTimeout(()=>autoPrepare(),30);
 }
 function rotate(cw){
@@ -904,13 +906,13 @@ function autoCalInfo(){
   const col=a.u<0.015?'#1b8a3b':a.u<0.03?'#b7791f':'#c0392b',txt=a.u<0.015?'god':a.u<0.03?'middels':'usikker';
   let h=`<div style="border-left:4px solid ${col};padding:2px 6px;margin:4px 0"><small><b style="color:${col}">Firkantmåling: ${f2(a.s,4)} mm/px ±${f2(a.u*100,1)} % (${txt})</b><br>Firkant ${a.L} mm: ${a.Wo}×${a.Ho} px ytre, ${a.Wi}×${a.Hi} px vindu. Forskjell x/y: ${f2(a.spread*100,2)} %.`;
   if(a.u>=0.03)h+=' Stor forskjell: bildet er trolig ikke rettet opp, eller firkanten er skjev. Rett opp bildet eller kalibrer for hånd.';
-  const ref=[];if($('usedpi').checked&&+$('dpi').value>0&&!S.rect)ref.push(['skannerens dpi',25.4/+$('dpi').value]);if(S.autoScale)ref.push(['husket ramme',S.autoScale]);if(S.rect&&S.nomScale)ref.push(['rammens mål',S.nomScale]);
+  const ref=[];if($('usedpi').checked&&dpiEff()>0&&!S.rect)ref.push(['skannerens dpi',25.4/dpiEff()]);if(S.autoScale)ref.push(['husket ramme',S.autoScale]);if(S.rect&&S.nomScale)ref.push(['rammens mål',S.nomScale]);
   for(const [n,v] of ref)h+=`<br>Kontroll mot ${n}: ${f2((a.s/v-1)*100,2)} %`;
   el.innerHTML=h+'</small></div>';
 }
 function logAutoCal(){ // loggfører avviket mot skannerens dpi, slik at man ser om skalaen er stabil over flere skiver
-  const a=S.autoSq;if(!a||!$('usedpi').checked||S.rect||!(+$('dpi').value>0))return;
-  try{const k='brgm.autocalLog',L=JSON.parse(localStorage.getItem(k)||'[]');L.push(+(a.s/(25.4/+$('dpi').value)-1).toFixed(5));while(L.length>20)L.shift();localStorage.setItem(k,JSON.stringify(L));
+  const a=S.autoSq;if(!a||!$('usedpi').checked||S.rect||!(dpiEff()>0))return;
+  try{const k='brgm.autocalLog',L=JSON.parse(localStorage.getItem(k)||'[]');L.push(+(a.s/(25.4/dpiEff())-1).toFixed(5));while(L.length>20)L.shift();localStorage.setItem(k,JSON.stringify(L));
     if(L.length>=3){const m=L.reduce((x,y)=>x+y,0)/L.length,sd=Math.sqrt(L.reduce((x,y)=>x+(y-m)**2,0)/L.length);$('autocal').insertAdjacentHTML('beforeend',`<small>Skanner mot firkant, siste ${L.length}: snitt ${f2(m*100,2)} % ±${f2(sd*100,2)} %.</small>`)}}catch(e){}
 }
 function autoCalibrate(){S.autoSq=autoSquare();update();autoCalInfo();logAutoCal()}
@@ -922,11 +924,11 @@ function recal(){
     $('calinfo').innerHTML=`<small>${f2(S.scale,4)} mm/piksel (${f2(25.4/S.scale,0)} dpi). Kulehull ≈ ${f2(+$('dia').value/S.scale,1)} px.</small>`;
     if(S.rect){ // rettet bilde: huskes som rammemål, slik at neste bilde slipper kalibrering
       const a=(+$('fw').value)/(+$('fh').value),w=S.scale*S.rect.Wo;
-      try{localStorage.setItem(frameKey(),String(S.rect.swapped?w*a:w))}catch(e){}
+      {const ww=S.rect.swapped?w*a:w;if(Math.abs(ww/(+$('fw').value)-1)<=0.05){try{localStorage.setItem(frameKey(),String(ww))}catch(e){}}else{try{localStorage.removeItem(frameKey())}catch(e){}}}
       showFrameInfo()}
     return}
-  if($('usedpi').checked&&!S.rect&&+$('dpi').value>0){S.scale=25.4/+$('dpi').value;S.scaleSrc='dpi';
-    $('calinfo').innerHTML=`<small>Skala fra skannerens oppløsning: ${f2(S.scale,4)} mm/piksel (${$('dpi').value} dpi). Kulehull ≈ ${f2(+$('dia').value/S.scale,1)} px.</small>`;return}
+  if($('usedpi').checked&&!S.rect&&dpiEff()>0){S.scale=25.4/dpiEff();S.scaleSrc='dpi';
+    $('calinfo').innerHTML=`<small>Skala fra skannerens oppløsning: ${f2(S.scale,4)} mm/piksel (${f2(dpiEff(),0)} dpi). Kulehull ≈ ${f2(+$('dia').value/S.scale,1)} px.</small>`;return}
   if(S.rect&&S.nomScale&&S.autoSq&&S.autoSq.s>0&&S.autoSq.u<0.015&&+$('dist').value===100&&$('stype').value==='norsk'&&Math.abs(S.autoSq.s/S.nomScale-1)>0.01){S.scale=S.autoSq.s;S.scaleSrc='sq'; // norske 100 m-skiver: klubbens utskrifter avviker fra rammemålet, firkanten (24,4 mm) er mer pålitelig
     $('calinfo').innerHTML=`<small>Skala ${f2(S.scale,4)} mm/piksel fra firkanten (25,06 mm); rammen avviker ${f2((S.nomScale/S.autoSq.s-1)*100,1)} %. Kulehull ≈ ${f2(+$('dia').value/S.scale,1)} px.</small>`;return}
   if(S.autoScale){S.scale=S.autoScale;S.scaleSrc='frame';
@@ -938,9 +940,9 @@ function recal(){
   S.scale=null;S.scaleSrc=null;$('calinfo').innerHTML='<small>Ikke kalibrert.</small>'
 }
 function calSources(){
-  const L=[],dpi=+$('dpi').value;
+  const L=[],dpi=dpiEff();
   if(S.cal.length>=2){const px=Math.hypot(S.cal[0].x-S.cal[1].x,S.cal[0].y-S.cal[1].y),mm=+$('calmm').value;if(px>=2&&mm>0)L.push({k:'man',n:'manuell kalibrering',s:mm/px})}
-  if($('usedpi').checked&&!S.rect&&dpi>0)L.push({k:'dpi',n:`skannerens oppløsning (${dpi} dpi)`,s:25.4/dpi});
+  if($('usedpi').checked&&!S.rect&&dpi>0)L.push({k:'dpi',n:`skannerens oppløsning (${f2(dpi,0)} dpi)`,s:25.4/dpi});
   if(S.rect&&S.nomScale)L.push({k:'frame',n:'rammens mål',s:S.nomScale});
   else if(S.autoScale)L.push({k:'frame',n:'husket rammemål',s:S.autoScale});
   else if($('usedpi').checked&&S.scanFrame>0)L.push({k:'frame',n:'rammens mål (målt i skanningen)',s:S.scanFrame});
@@ -1168,13 +1170,15 @@ function rectify(){
   const mp=p=>{const [u,v]=toDst(p.x,p.y);return {x:u-minU,y:v-minV}};
   const keepCal=S.cal.length>=2?S.cal.map(mp):[], keepHoles=S.holes.map(mp);
   S.orig=src;S.img=out;S.rect={Wo,swapped};S.autoScale=null;S.nomScale=null;S.quad=[];S.cal=keepCal;S.scale=null;S.holes=keepHoles;S.roi=null;S.lab=null;S.ruler=[];
-  const fwMm=rememberedFw();if(!keepCal.length&&fwMm&&$('useframe').checked)S.autoScale=(swapped?fwMm/(fw/fh):fwMm)/Wo;
+  let fwMm=rememberedFw();S.remBad=null;
+  if(fwMm&&Math.abs(fwMm/fw-1)>0.05){S.remBad=fwMm;try{localStorage.removeItem(frameKey())}catch(e){}fwMm=0} // urimelig husket rammemål (f.eks. fra en feilkalibrering): forkast
+  if(!keepCal.length&&fwMm&&$('useframe').checked)S.autoScale=(swapped?fwMm/(fw/fh):fwMm)/Wo;
   S.frame=[{x:-minU,y:-minV},{x:Wo-minU,y:Ho-minV}];
   S.nomScale=$('useframe').checked?((swapped?fh:fw)/Wo):null; // rammens oppgitte mål (ytterkant minus linjebredde) / bredden i piksler
   S.autoSq=null;if(!keepCal.length){try{S.autoSq=autoSquare()}catch(e){}}
   fit();update();updateRectUI();autoCalInfo();
   if(S.scale){document.querySelector('input[name=mode][value=roi]').click();
-    msg(`${(()=>{const t=S._distAuto||'';S._distAuto='';return t?t+' ':''})()}Bildet er rettet opp (hele bildet beholdt, ${Wc}×${Hc} px). ${keepCal.length?'Kalibreringen ble flyttet med.':'Skalaen er hentet fra husket rammemål.'} Dra et rektangel rundt gruppa.`)}
+    msg(`${(()=>{const t=S._distAuto||'';S._distAuto='';return t?t+' ':''})()}Bildet er rettet opp (hele bildet beholdt, ${Wc}×${Hc} px). ${keepCal.length?'Kalibreringen ble flyttet med.':'Skalaen er hentet fra husket rammemål.'}${S.remBad?' Et husket rammemål ('+f2(S.remBad,1)+' mm) avvek mye fra skivens ('+$('fw').value+' mm) og ble slettet.':''} Dra et rektangel rundt gruppa.`)}
   else{document.querySelector('input[name=mode][value=cal]').click();
     msg(`${(()=>{const t=S._distAuto||'';S._distAuto='';return t?t+' ':''})()}Bildet er rettet opp (hele bildet beholdt, ${Wc}×${Hc} px). Steg 2: kalibrer, f.eks. mot den svarte firkanten (${$('dist').value==='100'?'25,4':'50,8'} mm) eller en linjal som ligger flatt på skiven. Kalibreringen huskes for de neste bildene.`)}
 }
@@ -1542,7 +1546,7 @@ async function saveMeasured(){
       const put=async(f,b)=>{const h=await sub.getFileHandle(f,{create:true}),w=await h.createWritable();await w.write(b);await w.close()};
       await put('maalt.png',ann);
       await put('bilde.png',await toBlob(S.img));
-      await put('data.json',JSON.stringify({program:'Nidaros CTC v2.52',navn:name,tidspunkt:new Date().toISOString(),avstand_m:+$('dist').value,kulediameter_mm:+$('dia').value,skala_mm_per_piksel:S.scale,
+      await put('data.json',JSON.stringify({program:'Nidaros CTC v2.55',navn:name,tidspunkt:new Date().toISOString(),avstand_m:+$('dist').value,kulediameter_mm:+$('dia').value,skala_mm_per_piksel:S.scale,
         ctc_mm:r&&r.g?r.g.ctc:null,straff_antall:r?r.pen:null,straff_mm:r?r.penMm:null,resultat_mm:r&&r.g?r.official:null,skudd_utenfor_ramma_manuelt:r?r.miss:0,
         hull_piksler:S.holes.map(h=>({x:+h.x.toFixed(1),y:+h.y.toFixed(1)}))},null,2));
       msg(`Lagret i «${dirHandle.name}/${fn}» (maalt.png, bilde.png, data.json).`);return true;
@@ -1603,7 +1607,8 @@ function parseLabel(text,words){ // skytternummer (største tall), klasse (LV100
   const t=(text||'').replace(/[|_•·]+/g,' ').replace(/[ \t]+/g,' ');
   let cls='',match='',nr='',m;
   if((m=t.match(/\b([LH])\s?V\s?(\d{3})\b/i)))cls=(m[1]+'V'+m[2]).toUpperCase();
-  if((m=t.match(/\b(?:series|serie|match|runde|omgang|relay|round)\s*:?\s*(\d{1,2}|WU|W\.?U\.?)\b/i)))match='Match '+m[1].replace(/\./g,'').toUpperCase();
+  if((m=t.match(/\b(?:series|serie|match|runde|omgang|round)\s*:?\s*M?\s?(\d{1,2}|WU|W\.?U\.?)\b/i)))match='Match '+m[1].replace(/\./g,'').toUpperCase(); // «MATCH: M3» (GEF) tolkes som 3
+  if(!match&&(m=t.match(/\brelay\s*:?\s*(\d{1,2})\b/i)))match='Match '+m[1]; // Relay bare som siste utvei (på GEF-lapper står den som 1)
   if(!match&&cls&&(m=t.match(/\b[LH]\s?V\s?\d{3}[\s\-–—:,]*(WU|W\.?U\.?|[1-5])\b/i)))match='Match '+m[1].replace(/\./g,'').toUpperCase(); // NBSK-lapp: «LV 100 · WU» / «HV 200 · 3»
   let bh=0;
   for(const w of words||[]){const d=(w.text||'').replace(/\D/g,'');
