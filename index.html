@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nidaros CTC v2.61</title>
+<title>Nidaros CTC v2.62</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font:14px/1.4 system-ui,Segoe UI,sans-serif;color:#1c1f24;background:#eef0f3;height:100vh;display:flex;flex-direction:column}
@@ -65,7 +65,7 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </head>
 <body>
 <header>
-  <h1 title="Gruppemåler for NBSK-stevner på Jonsvatnet">Nidaros CTC <small style="font-weight:400;opacity:.95">v2.61</small></h1>
+  <h1 title="Gruppemåler for NBSK-stevner på Jonsvatnet">Nidaros CTC <small style="font-weight:400;opacity:.95">v2.62</small></h1>
   <input type="file" id="file"> <!-- uten accept: iOS gråer ellers ut PDF/TIFF/HEIC i filvelgeren; typen sjekkes i loadImage -->
   <label id="pickl" for="file">📁 Velg bilde</label>
   <label id="camlbl">📷 Ta bilde<input type="file" id="filecam" accept="image/*" capture="environment"></label>
@@ -182,7 +182,7 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
       <small>NBSF Vedtekter 2016 §3.6.13–3.6.17: Gruppestørrelse er største <b>senter-til-senter</b>-avstand mellom ytterhullene (ytterkant til ytterkant minus kaliber). Kun hull innenfor eller tangerende rammen telles. 1 MOA tillegg per hull utenfor rammen og per manglende skudd: 29,09 mm (100 m), 58,18 mm (200 m), 87,27 mm (300 m), 145,45 mm (500 m).</small>
     </fieldset>
     <details id="about"><summary style="cursor:pointer;font-weight:600;margin:8px 0 6px">Om Nidaros CTC</summary>
-    <fieldset class="vfs"><legend>Nidaros CTC v2.61</legend>
+    <fieldset class="vfs"><legend>Nidaros CTC v2.62</legend>
       <div><b>Gruppemåler for NBSK-stevner på Jonsvatnet.</b> Måler gruppestørrelse (senter-til-senter) fra skann eller foto av skiver.</div>
       <div style="margin-top:6px">© 2026 C. Lauvrud · <a href="mailto:lauvrud@gmail.com">lauvrud@gmail.com</a></div>
       <div style="margin-top:6px"><b>Lisens:</b> <a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noopener">PolyForm Noncommercial 1.0.0</a>. Gratis for privat bruk og for ideelle foreninger (skytterlag, trening, stevner uten fortjeneste). <b>All kommersiell bruk, videresalg eller bruk i kommersielle produkter krever skriftlig tillatelse.</b> Programmet leveres uten garanti; resultatet er et hjelpemiddel, og måleansvarlig står for den endelige bedømmingen.</div>
@@ -864,9 +864,15 @@ function frameKey(){return 'brgm.fwmm.'+$('dist').value}
 function rememberedFw(){try{const v=+localStorage.getItem(frameKey());return v>0?v:0}catch(e){return 0}}
 function showFrameInfo(){const v=rememberedFw();$('frameinfo').innerHTML=v?`<small>Husket rammebredde for ${$('dist').value} m: ${f2(v,2)} mm (høyde ${f2(v/((+$('fw').value)/(+$('fh').value)),2)} mm). Gjelder bilder som rettes opp.</small>`:'<small>Ingen husket rammemål for denne avstanden ennå.</small>'}
 /* ---------- automatisk kalibrering mot den svarte firkanten ---------- */
+/* ---------- nominelle mål (mm) per skivetype og avstand – eneste sted de står ----------
+   fw/fh: rammens mål på linjas senterlinje. sq: svart sikteboks (ytre side). ringer: ytre diameter, trykt som hele tommer (bare norsk). */
+const NOM={
+  norsk:{100:{fw:89.8,fh:120.8,sq:25.06,ringer:[25.4,38.1,50.8,63.5]},200:{fw:176.2,fh:176.2,sq:50.8,ringer:[25.4,50.8,76.2,101.6,127]}},
+  svensk:{100:{fw:88.8,fh:120.1,sq:25.4},200:{fw:176.8,fh:176.8,sq:50.8}}};
+const nomFor=(type,dist)=>(NOM[type]||NOM.svensk)[dist]||null; // andre skivetyper behandles som svensk (som før)
 function autoSquare(){
   const img=S.img;if(!img)return null;
-  const dist=+$('dist').value,L=+$('sqmm').value||(dist===100?($('stype').value==='norsk'?25.06:25.4):dist===200?50.8:0);if(!L)return null;
+  const dist=+$('dist').value,nm=nomFor($('stype').value,dist),L=+$('sqmm').value||(nm?nm.sq:0);if(!L)return null;
   const W0=img.width,H0=img.height,f=Math.min(1,1000/Math.max(W0,H0)),w=Math.round(W0*f),h=Math.round(H0*f);
   const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(img,0,0,w,h);
   const d=x.getImageData(0,0,w,h).data,lum=new Float32Array(w*h);for(let i=0;i<w*h;i++){const j=i*4;lum[i]=0.299*d[j]+0.587*d[j+1]+0.114*d[j+2]}
@@ -948,11 +954,13 @@ function scaleCombined(){
   let sw=0,sws=0;items.forEach(o=>{o.w=1/(o.u*o.u);sw+=o.w;sws+=o.w*o.s});
   const m=sws/sw,uc=1/Math.sqrt(sw),sd=Math.sqrt(items.reduce((a,o)=>a+o.w*(o.s/m-1)**2,0)/sw);
   return {s:m,u:Math.max(uc,sd),items,n:items.length}}
+// recal: velger skala fra prioritert kilde (velgSkala), og bytter til samlet estimat hvis brukeren har valgt det
 function recal(){
-  recal0();
+  velgSkala();
   if(S.scale&&S.scaleSrc!=='man'&&$('usecomb')&&$('usecomb').checked){const c=scaleCombined();
     if(c){S.scale=c.s;S.scaleSrc='comb';$('calinfo').innerHTML=`<small>Skala ${f2(S.scale,4)} mm/piksel fra samlet estimat (${c.items.map(o=>o.n).join(', ')}), ±${f2(c.u*100,1)} %. Kulehull ≈ ${f2(+$('dia').value/S.scale,1)} px.</small>`}}}
-function recal0(){
+// velgSkala: prioritet manuell > dpi > norsk 100 m-firkant > husket ramme > rammens mål > firkant; setter S.scale og S.scaleSrc
+function velgSkala(){
   if(S.cal.length>=2){
     const px=Math.hypot(S.cal[0].x-S.cal[1].x,S.cal[0].y-S.cal[1].y), mm=+$('calmm').value;
     if(px<2||!(mm>0)){S.scale=null;return}
@@ -985,10 +993,9 @@ function calSources(){
   if(S.autoSq&&S.autoSq.s>0&&S.autoSq.u<=0.0201)L.push({k:'sq',n:'firkanten',s:S.autoSq.s,u:S.autoSq.u});
   return L}
 /* ---------- ringkontroll (norske skiver): ringene er trykt som hele tommer (ytre mål) – brukes som uavhengig kontroll, ikke som primær skalakilde ---------- */
-const RING_NOM={100:[25.4,38.1,50.8,63.5],200:[25.4,50.8,76.2,101.6,127]};
 function ringFit(){
   const img=S.img;if(!img||!S.scale||$('stype').value!=='norsk')return null;
-  const dist=+$('dist').value,nom=RING_NOM[dist];if(!nom)return null;
+  const dist=+$('dist').value,nm=NOM.norsk[dist],nom=nm&&nm.ringer;if(!nom)return null;
   const key=img.width+'x'+img.height+'|'+S.scale.toFixed(5)+'|'+dist+'|'+S.frame.map(p=>Math.round(p.x)+','+Math.round(p.y)).join(';');
   if(S.ringC&&S.ringC.img===img&&S.ringC.key===key)return S.ringC.v;
   let v=null;try{v=ringFit0(img,nom,dist)}catch(e){v=null}
@@ -1044,15 +1051,17 @@ function ringRows(L,S0){ // rader til kalibreringsmerket
   out.rows.push({l:full?l:0,txt:`ringene ${d>0?'+':d<0?'−':''}${f2(ad,1)} % (${rf.n} av ${rf.tot} ringer, tommemål${full?'':'; få ringer funnet, bare veiledende'})`,lim:'(grense ±2,5 %, kritisk ±4 %)'});out.lv=full?Math.min(l,1):0;
   if(full&&rf.aniso!=null&&Math.abs(rf.aniso)>0.025){out.rows.push({l:1,txt:`ringene er ikke runde (${f2(Math.abs(rf.aniso)*100,1)} % forskjell bredde/høyde)`,lim:'– bildet er trolig skjevt eller ikke rettet opp'});out.lv=1}
   return out}
+// calCheck: kontroll av valgt skala mot de andre kildene (kontrollerKilder), pluss ringkontroll og samlet estimat
 function calCheck(){
-  const c=calCheck0();if(!c)return c;
+  const c=kontrollerKilder();if(!c)return c;
   let rr=null;try{rr=ringRows(c,S.scale)}catch(e){}
   try{c.comb=scaleCombined()}catch(e){}
   if(rr){rr.rows.forEach(r=>c.rows.push(r));rr.skipped.forEach(t=>c.skipped.push(t));
     if(rr.lv&&c.lv==='g'){c.lv='y';c.t+=' Ringkontrollen avviker litt.'}
-    if(rr.rows.length&&!c.rows.length)c.t=c.t}
+  }
   return c}
-function calCheck0(){
+// kontrollerKilder: sammenligner S.scale med hver uavhengig kilde; gir nivå g/y/r og tekst
+function kontrollerKilder(){
   if(!S.img||!S.scale)return null;
   const n100=+$('dist').value===100&&$('stype').value==='norsk',L=calSources(),key=S.scaleSrc;
   let ch=L.find(o=>o.k===key)||L.find(o=>Math.abs(o.s/S.scale-1)<1e-9);
@@ -1153,7 +1162,7 @@ function autoFrame(){
   const cover=(p,q)=>{let ok=0,n=60;for(let i=0;i<n;i++){const t=0.03+0.94*i/(n-1),px=p.x+(q.x-p.x)*t,py=p.y+(q.y-p.y)*t;let hit=false;
       for(let dy=-4;dy<=4&&!hit;dy++)for(let dx=-4;dx<=4;dx++){const xx=Math.round(px)+dx,yy=Math.round(py)+dy;if(xx>=0&&yy>=0&&xx<w&&yy<h&&mask[yy*w+xx]){hit=true;break}}
       if(hit)ok++}return ok/n};
-  const ratios=[89.8/120.8,1],fit=A=>Math.min(...ratios.map(r=>Math.min(Math.abs(Math.log(A/r)),Math.abs(Math.log(A*r)))));
+  const ratios=[NOM.norsk[100].fw/NOM.norsk[100].fh,1],fit=A=>Math.min(...ratios.map(r=>Math.min(Math.abs(Math.log(A/r)),Math.abs(Math.log(A*r)))));
   S._afpk=peaks;S._afcover=cover;
   let best=null;const H=peaks[0],V=peaks[1];
   for(let i=0;i<H.length;i++)for(let j=i+1;j<H.length;j++)for(let k=0;k<V.length;k++)for(let l=k+1;l<V.length;l++){
@@ -1245,7 +1254,7 @@ function rectify(){
    // hjørnene kan være klikket i vilkårlig rekkefølge fra et hjørne: finn de fire sidene via konveks rekkefølge
    const cx=Q.reduce((a,p)=>a+p[0],0)/4,cy=Q.reduce((a,p)=>a+p[1],0)/4,o=Q.slice().sort((a,b)=>Math.atan2(a[1]-cy,a[0]-cx)-Math.atan2(b[1]-cy,b[0]-cx));
    const L=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),A=(L(o[0],o[1])+L(o[3],o[2]))/(L(o[1],o[2])+L(o[0],o[3]));
-   const fit=r=>Math.min(Math.abs(Math.log(A/r)),Math.abs(Math.log(A*r))),ratios={'100':89.8/120.8,'200':1},cur=$('dist').value;
+   const fit=r=>Math.min(Math.abs(Math.log(A/r)),Math.abs(Math.log(A*r))),ratios={'100':NOM.norsk[100].fw/NOM.norsk[100].fh,'200':1},cur=$('dist').value;
    const other=cur==='100'?'200':cur==='200'?'100':null;
    if(other&&fit(ratios[cur])>fit(ratios[other])+0.08){
      $('dist').value=other;$('dist').onchange();
@@ -1676,7 +1685,7 @@ async function saveMeasured(){
       const put=async(f,b)=>{const h=await sub.getFileHandle(f,{create:true}),w=await h.createWritable();await w.write(b);await w.close()};
       await put('maalt.png',ann);
       await put('bilde.png',await toBlob(S.img));
-      await put('data.json',JSON.stringify({program:'Nidaros CTC v2.61',navn:name,tidspunkt:new Date().toISOString(),avstand_m:+$('dist').value,kulediameter_mm:+$('dia').value,skala_mm_per_piksel:S.scale,
+      await put('data.json',JSON.stringify({program:'Nidaros CTC v2.62',navn:name,tidspunkt:new Date().toISOString(),avstand_m:+$('dist').value,kulediameter_mm:+$('dia').value,skala_mm_per_piksel:S.scale,
         ctc_mm:r&&r.g?r.g.ctc:null,straff_antall:r?r.pen:null,straff_mm:r?r.penMm:null,resultat_mm:r&&r.g?r.official:null,skudd_utenfor_ramma_manuelt:r?r.miss:0,
         hull_piksler:S.holes.map(h=>({x:+h.x.toFixed(1),y:+h.y.toFixed(1)}))},null,2));
       msg(`Lagret i «${dirHandle.name}/${fn}» (maalt.png, bilde.png, data.json).`);return true;
@@ -1819,7 +1828,7 @@ $('autocalbtn').onclick=()=>{if(!S.img)return msg('Åpne et bilde først.');S.ca
 $('calclr').onclick=()=>{S.cal=[];update()};
 $('calmm').oninput=update;$('dia').oninput=update;$('n').oninput=update;$('stype').onchange=()=>{try{localStorage.setItem('brgm.stype',$('stype').value)}catch(e){}$('dist').onchange()};
 try{$('stype').value=localStorage.getItem('brgm.stype')||'norsk'}catch(e){}
-$('dist').onchange=()=>{fillRefs();const d=$('dist').value;if(d==='100'){const sv=$('stype').value==='svensk';$("fw").value=sv?88.8:89.8;$("fh").value=sv?120.1:120.8}else if(d==='200'){const v=$('stype').value==='svensk'?176.8:176.2;$("fw").value=v;$('fh').value=v}showFrameInfo();update()};
+$('dist').onchange=()=>{fillRefs();const nm=nomFor($('stype').value,$('dist').value);if(nm){$("fw").value=nm.fw;$("fh").value=nm.fh}showFrameInfo();update()};
 $('thr').oninput=()=>$('thrv').textContent=+$('thr').value?$('thr').value:'auto';
 $('ref').onchange=()=>{const v=$('ref').value;if(v)$('calmm').value=v;update()};
 $('auto').onclick=autoDetect;
