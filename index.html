@@ -2,8 +2,9 @@
 <html lang="nb">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; connect-src 'self' data: blob:; worker-src blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nidaros CTC v2.62</title>
+<title>Nidaros CTC v2.65</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font:14px/1.4 system-ui,Segoe UI,sans-serif;color:#1c1f24;background:#eef0f3;height:100vh;display:flex;flex-direction:column}
@@ -65,7 +66,7 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </head>
 <body>
 <header>
-  <h1 title="Gruppemåler for NBSK-stevner på Jonsvatnet">Nidaros CTC <small style="font-weight:400;opacity:.95">v2.62</small></h1>
+  <h1 title="Gruppemåler for NBSK-stevner på Jonsvatnet">Nidaros CTC <small style="font-weight:400;opacity:.95">v2.65</small></h1>
   <input type="file" id="file"> <!-- uten accept: iOS gråer ellers ut PDF/TIFF/HEIC i filvelgeren; typen sjekkes i loadImage -->
   <label id="pickl" for="file">📁 Velg bilde</label>
   <label id="camlbl">📷 Ta bilde<input type="file" id="filecam" accept="image/*" capture="environment"></label>
@@ -182,7 +183,7 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
       <small>NBSF Vedtekter 2016 §3.6.13–3.6.17: Gruppestørrelse er største <b>senter-til-senter</b>-avstand mellom ytterhullene (ytterkant til ytterkant minus kaliber). Kun hull innenfor eller tangerende rammen telles. 1 MOA tillegg per hull utenfor rammen og per manglende skudd: 29,09 mm (100 m), 58,18 mm (200 m), 87,27 mm (300 m), 145,45 mm (500 m).</small>
     </fieldset>
     <details id="about"><summary style="cursor:pointer;font-weight:600;margin:8px 0 6px">Om Nidaros CTC</summary>
-    <fieldset class="vfs"><legend>Nidaros CTC v2.62</legend>
+    <fieldset class="vfs"><legend>Nidaros CTC v2.65</legend>
       <div><b>Gruppemåler for NBSK-stevner på Jonsvatnet.</b> Måler gruppestørrelse (senter-til-senter) fra skann eller foto av skiver.</div>
       <div style="margin-top:6px">© 2026 C. Lauvrud · <a href="mailto:lauvrud@gmail.com">lauvrud@gmail.com</a></div>
       <div style="margin-top:6px"><b>Lisens:</b> <a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noopener">PolyForm Noncommercial 1.0.0</a>. Gratis for privat bruk og for ideelle foreninger (skytterlag, trening, stevner uten fortjeneste). <b>All kommersiell bruk, videresalg eller bruk i kommersielle produkter krever skriftlig tillatelse.</b> Programmet leveres uten garanti; resultatet er et hjelpemiddel, og måleansvarlig står for den endelige bedømmingen.</div>
@@ -391,6 +392,9 @@ const I18N=(()=>{
     [/TIFF-komprimering (\d+) støttes ikke \(bruk ukomprimert, LZW eller JPEG\)/,'TIFF compression $1 is not supported (use uncompressed, LZW or JPEG)'],
     [/TIFF-fargemodell (\d+) støttes ikke/,'TIFF color model $1 is not supported'],
     ['for mange stripe-adresser','too many strip offsets'],['TIFF er avkortet','TIFF is truncated'],[' støttes ikke',' is not supported'],
+    ['Filen oppgir ','The file states '],[' – vanlig skjermverdi, trolig ikke fra skanner. ',' – a common screen value, probably not from a scanner. '],['Bruk filens dpi','Use the file\'s dpi'],
+    ['Bruker filens dpi som skala (går foran ramme, firkant og ringer, som brukes som kontroll). Bildet rettes ikke opp.','Uses the dpi of the file as the scale (takes precedence over frame, square and rings, which serve as checks). The image is not straightened.'],
+    ['Skala fra filens oppløsning: ','Scale from the resolution of the file: '],
     ['Fil: TIFF uten oppløsning (dpi) – kalibrer som vanlig.','File: TIFF without resolution (dpi) – calibrate as usual.'],
     ['Fil: TIFF ','File: TIFF '],[' → vist ',' → shown at '],['(nedskalert ','(downscaled '],['. Skalaen er den samme.','. The scale is the same.'],[' (full oppløsning).',' (full resolution).'],
     [' Skala satt fra filens dpi.',' Scale set from the dpi of the file.'],
@@ -561,6 +565,8 @@ function groupStats(p){ // p: [{x,y}] i mm, y nedover
           w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys)};
 }
 function moaMm(distM){return MM_PER_MOA_PER_M*distM}
+/* Escape for brukerstyrt tekst (navn, mappenavn, feilmeldinger) som settes inn via innerHTML */
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function penalties(total,outside,required){return outside+Math.max(0,required-total)}
 
 /* ---------- visning ---------- */
@@ -732,7 +738,7 @@ async function decodeTiff(file){
   if(!tiffSniff(u8))throw new Error('ikke TIFF');
   const le=u8[0]===73,g16=o=>dv.getUint16(o,le),g32=o=>dv.getUint32(o,le),T={};
   const sz={1:1,2:1,3:2,4:4,5:8,6:1,7:1,8:2,9:4,10:8,11:4,12:8};
-  const ifd=g32(4),n=g16(ifd);
+  const ifd=g32(4);if(ifd+2>u8.length)throw new Error('ugyldig TIFF');const n=g16(ifd);if(ifd+2+n*12>u8.length)throw new Error('ugyldig TIFF');
   for(let i=0;i<n;i++){const o=ifd+2+i*12,tag=g16(o),ty=g16(o+2),cnt=g32(o+4),vo=(sz[ty]||1)*cnt<=4?o+8:g32(o+8),v=[];
     if(tag===347||tag===320||cnt>200000&&ty!==3&&ty!==4){T[tag]={ty,cnt,off:vo,v};if(tag!==320&&tag!==347)continue}
     for(let j=0;j<Math.min(cnt,70000);j++)v.push(ty===3?g16(vo+j*2):ty===4?g32(vo+j*4):ty===5?g32(vo+j*8)/g32(vo+j*8+4):u8[vo+j]);
@@ -740,6 +746,7 @@ async function decodeTiff(file){
   const V=(t,d)=>T[t]&&T[t].v.length?T[t].v[0]:d;
   const W=V(256),H=V(257),comp=V(259,1),photo=V(262,1),spp=V(277,1),bps=V(258,1),pred=V(317,1),planar=V(284,1),rps=Math.min(V(278,H),H);
   if(!W||!H)throw new Error('ugyldig TIFF');
+  if(W>30000||H>30000||W*H>300e6||spp>4||bps>32)throw new Error('TIFF er for stor eller har uvanlig format ('+W+'×'+H+')');
   if(planar!==1)throw new Error('TIFF med separate fargeplan støttes ikke');
   if(![1,5,7,8,32773,32946].includes(comp))throw new Error('TIFF-komprimering '+comp+' støttes ikke (bruk ukomprimert, LZW eller JPEG)');
   if(photo===5||photo===6&&comp!==7)throw new Error('TIFF-fargemodell '+photo+' støttes ikke');
@@ -780,9 +787,31 @@ async function decodeTiff(file){
   return {canvas:out,dpi:dpi&&Math.round(dpi*100)/100,f,W,H}}
 
 function restoreDpi(){if(S.dpiAuto&&S.dpiPrev){$('dpi').value=S.dpiPrev.dpi;$('usedpi').checked=S.dpiPrev.use}S.dpiAuto=false;S.tiffInfo=null}
+/* Oppløsning (dpi) oppgitt i JPG (EXIF/JFIF) eller PNG (pHYs). Gir null hvis filen ikke oppgir noe. */
+async function fileDpi(file){
+  try{
+    const b=new Uint8Array(await file.slice(0,262144).arrayBuffer()),dv=new DataView(b.buffer);let jf=0,ex=0,fmt='';
+    if(b[0]===0xFF&&b[1]===0xD8){fmt='JPG';let p=2;
+      while(p+4<b.length&&b[p]===0xFF){const m=b[p+1],L=dv.getUint16(p+2);
+        if(m===0xE0&&L>=16&&String.fromCharCode(b[p+4],b[p+5],b[p+6],b[p+7])==='JFIF'){const u=b[p+11],x=dv.getUint16(p+12);if(u===1&&x>0)jf=x;else if(u===2&&x>0)jf=x*2.54}
+        else if(m===0xE1&&String.fromCharCode(b[p+4],b[p+5],b[p+6],b[p+7])==='Exif'){
+          const t=p+10,le=b[t]===0x49,g16=o=>dv.getUint16(o,le),g32=o=>dv.getUint32(o,le),ifd=t+g32(t+4),n=g16(ifd);let xr=0,un=2;
+          for(let i=0;i<Math.min(n,200);i++){const e=ifd+2+i*12,tag=g16(e);
+            if(tag===282){const o=t+g32(e+8),den=g32(o+4);if(den)xr=g32(o)/den}
+            else if(tag===296)un=g16(e+8)}
+          if(xr>0)ex=un===3?xr*2.54:xr}
+        if(m===0xDA)break;p+=2+L}}
+    else if(b[0]===0x89&&b[1]===0x50&&b[2]===0x4E&&b[3]===0x47){fmt='PNG';let p=8;
+      while(p+12<b.length){const L=dv.getUint32(p),ty=String.fromCharCode(b[p+4],b[p+5],b[p+6],b[p+7]);
+        if(ty==='pHYs'){if(b[p+16]===1){const v=dv.getUint32(p+8)*0.0254;if(v>0)jf=v}break}
+        if(ty==='IDAT')break;p+=12+L}}
+    const d=ex||jf;return d>=50&&d<=4800?{dpi:Math.round(d*100)/100,fmt}:null
+  }catch(e){return null}}
+function useFileDpi(){if(S.srcFile&&S.fileDpi){S.dpiNext=true;loadImage(S.srcFile)}}
 async function loadImage(file){
-  let bmp;
+  let bmp;S.srcFile=file;S.fileDpi=null;
   let head=null;try{head=new Uint8Array(await file.slice(0,8).arrayBuffer())}catch(e){}
+  const dn=S.dpiNext;S.dpiNext=false;
   if(head&&tiffSniff(head)){
     try{const t=await decodeTiff(file);
       if(!S.dpiAuto)S.dpiPrev={dpi:$('dpi').value,use:$('usedpi').checked};
@@ -797,6 +826,8 @@ async function loadImage(file){
     catch(e){msg('Kunne ikke åpne PDF: '+(e.message||e))}
     return}
   restoreDpi();
+  S.fileDpi=await fileDpi(file);
+  if(dn&&S.fileDpi){S.dpiPrev={dpi:$('dpi').value,use:$('usedpi').checked};$('dpi').value=S.fileDpi.dpi;$('usedpi').checked=true;S.dpiAuto=true}
   let isHeic=/\.hei[cf]$/i.test(file.name||'')||/hei[cf]/i.test(file.type||'');
   try{const h16=new Uint8Array(await file.slice(0,16).arrayBuffer());if(String.fromCharCode(...h16.slice(4,8))==='ftyp'&&/^(hei|hev|mif1|msf1)/.test(String.fromCharCode(...h16.slice(8,12))))isHeic=true}catch(e){}
   try{bmp=await createImageBitmap(file)}
@@ -1118,8 +1149,13 @@ function renderSteps(){
     h+=row(cc.lv==='g'?true:cc.lv==='r'?false:'y',`Skala <b>${f2(S.scale,4)}</b> mm/px fra <b>${cc.src}</b>${cc.lv==='g'?'':' – se kalibreringsstatus'}`)}
   else h+=row(false,'Ikke kalibrert – bruk «Overstyr automatikk → Kalibrering»');
   if(S.tiffInfo&&S.dpiAuto)h+=row(null,S.tiffInfo);
+  else if(S.fileDpi){const d=S.fileDpi.dpi,skjerm=d===72||d===96,fm=S.fileDpi.fmt,
+    brukt=$('usedpi').checked&&!S.rect&&Math.abs((+$('dpi').value||0)-d)<0.5;
+    if(brukt){const cf=S.capF||1; // bildet kan være nedskalert (maks 16 MP): effektiv dpi er da lavere enn filens
+      h+=row(true,`Skala fra filens oppløsning: <b>${f2(d,0)} dpi</b> (${fm})`+(cf<0.999?` → vist <b>${f2(d*cf,0)} dpi</b> (nedskalert ${S.img.width}×${S.img.height} px). Skalaen er den samme.`:'.'))}
+    else h+=row(null,`Filen oppgir <b>${f2(d,0)} dpi</b> (${fm})`+(skjerm?' – vanlig skjermverdi, trolig ikke fra skanner. ':'. ')+`<button id="usefiledpi" type="button" title="Bruker filens dpi som skala (går foran ramme, firkant og ringer, som brukes som kontroll). Bildet rettes ikke opp.">Bruk filens dpi</button>`)}
   h+=S.holes.length?row(true,`${S.holes.length} hull satt – kontroller og dra markørene ved behov`):row(null,S.scale?'<b>Neste:</b> velg «Søkeområde», dra rundt hele gruppa. Hull finnes automatisk.':'Neste: kalibrer, deretter søkeområde');
-  el.innerHTML=h}
+  el.innerHTML=h;const fb=$('usefiledpi');if(fb)fb.onclick=useFileDpi}
 function update(){recal();renderRes();renderSteps();renderCalBadge();if(typeof rulerInfo==='function')rulerInfo();draw()}
 
 /* ---------- automatisk rammegjenkjenning ---------- */
@@ -1650,7 +1686,7 @@ let dirHandle=null;
 const idb=()=>new Promise((res,rej)=>{const q=indexedDB.open('brgm',1);q.onupgradeneeded=()=>q.result.createObjectStore('h');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
 async function idbSet(k,v){try{const d=await idb();d.transaction('h','readwrite').objectStore('h').put(v,k)}catch(e){}}
 async function idbGet(k){try{const d=await idb();return await new Promise(r=>{const q=d.transaction('h').objectStore('h').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)})}catch(e){return null}}
-function showDir(){$('dirinfo').innerHTML=dirHandle?`<small>Lagrer i mappa «${dirHandle.name}» (én undermappe per skive).</small>`:'<small>Ingen mappe valgt – bildet lastes da ned til nedlastingsmappen.</small>'}
+function showDir(){$('dirinfo').innerHTML=dirHandle?`<small>Lagrer i mappa «${esc(dirHandle.name)}» (én undermappe per skive).</small>`:'<small>Ingen mappe valgt – bildet lastes da ned til nedlastingsmappen.</small>'}
 $('savedir').onclick=async()=>{
   if(!window.showDirectoryPicker)return msg('Nettleseren kan ikke velge mappe (bruk Chrome eller Edge). Bildet lastes ned i stedet.');
   try{dirHandle=await showDirectoryPicker({mode:'readwrite'});idbSet('dir',dirHandle);showDir();msg('Lagringsmappe valgt.')}catch(e){}
@@ -1685,7 +1721,7 @@ async function saveMeasured(){
       const put=async(f,b)=>{const h=await sub.getFileHandle(f,{create:true}),w=await h.createWritable();await w.write(b);await w.close()};
       await put('maalt.png',ann);
       await put('bilde.png',await toBlob(S.img));
-      await put('data.json',JSON.stringify({program:'Nidaros CTC v2.62',navn:name,tidspunkt:new Date().toISOString(),avstand_m:+$('dist').value,kulediameter_mm:+$('dia').value,skala_mm_per_piksel:S.scale,
+      await put('data.json',JSON.stringify({program:'Nidaros CTC v2.65',navn:name,tidspunkt:new Date().toISOString(),avstand_m:+$('dist').value,kulediameter_mm:+$('dia').value,skala_mm_per_piksel:S.scale,
         ctc_mm:r&&r.g?r.g.ctc:null,straff_antall:r?r.pen:null,straff_mm:r?r.penMm:null,resultat_mm:r&&r.g?r.official:null,skudd_utenfor_ramma_manuelt:r?r.miss:0,
         hull_piksler:S.holes.map(h=>({x:+h.x.toFixed(1),y:+h.y.toFixed(1)}))},null,2));
       msg(`Lagret i «${dirHandle.name}/${fn}» (maalt.png, bilde.png, data.json).`);return true;
@@ -1710,7 +1746,7 @@ async function watchTick(){
       const sig=best.name+'|'+best.size+'|'+best.lastModified;
       if(best.size>0&&sig===watchPrev){watchSeen=best.lastModified;watchPrev=null;await loadImage(best);msg('Nytt bilde fra skanneren: '+best.name)}
       else watchPrev=sig}
-  }catch(e){$('watchinfo').innerHTML='<small class="warn">Mista tilgang til mappa ('+e.message+').</small>';stopWatch()}
+  }catch(e){$('watchinfo').innerHTML='<small class="warn">Mista tilgang til mappa ('+esc(e.message)+').</small>';stopWatch()}
 }
 function stopWatch(){clearInterval(watchT);watchT=null;watchH=null;$('watchdir').textContent='Følg skannermappe…';$('watchdir').classList.add('pri')}
 async function startWatch(pick){
@@ -1723,7 +1759,7 @@ async function startWatch(pick){
     watchH=h;watchSeen=Date.now();watchPrev=null;
     watchT=setInterval(watchTick,1500);
     $('watchdir').textContent='Stopp følging';$('watchdir').classList.remove('pri');
-    $('watchinfo').innerHTML=`<small>Følger «${h.name}» – nye bilder åpnes automatisk.</small>`;
+    $('watchinfo').innerHTML=`<small>Følger «${esc(h.name)}» – nye bilder åpnes automatisk.</small>`;
   }catch(e){}
 }
 $('watchdir').onclick=()=>startWatch(false);
@@ -1853,7 +1889,7 @@ window.addEventListener('resize',()=>{fit();draw()});
 function renderRows(){
   const t=$('rows');
   t.innerHTML='<tr><th>Navn</th><th>m</th><th>CTC mm</th><th>MOA</th><th>Straff</th><th>Total mm</th><th>Total MOA</th><th></th></tr>'+
-   S.rows.map((r,i)=>`<tr><td style="text-align:left">${r.name}</td><td>${r.dist}</td><td>${f2(r.ctc)}</td><td>${f2(r.ctc/moaMm(r.dist),3)}</td><td>${r.pen}</td><td>${f2(r.total)}</td><td>${f2(r.total/moaMm(r.dist),3)}</td><td><button data-i="${i}">✕</button></td></tr>`).join('');
+   S.rows.map((r,i)=>`<tr><td style="text-align:left">${esc(r.name)}</td><td>${r.dist}</td><td>${f2(r.ctc)}</td><td>${f2(r.ctc/moaMm(r.dist),3)}</td><td>${r.pen}</td><td>${f2(r.total)}</td><td>${f2(r.total/moaMm(r.dist),3)}</td><td><button data-i="${i}">✕</button></td></tr>`).join('');
   const mean=S.rows.length?S.rows.reduce((a,r)=>a+r.total/moaMm(r.dist),0)/S.rows.length:null;
   if(mean!==null)t.insertAdjacentHTML('beforeend',`<tr><th colspan=6 style="text-align:right">Snitt (MOA, ${S.rows.length} grupper)</th><th>${f2(mean,3)}</th><th></th></tr>`);
   t.querySelectorAll('button').forEach(b=>b.onclick=()=>{S.rows.splice(+b.dataset.i,1);saveRows()});
