@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="nb"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nidaros CTC – manual (utkast v2.95)</title>
+<title>Nidaros CTC – manual (utkast v3.03)</title>
 <style>
 body{font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1c1c1c;max-width:860px;margin:0 auto;padding:16px 18px 80px;background:#fff}
 h1{font-size:28px;margin:.3em 0}h2{font-size:22px;margin:1.8em 0 .4em;border-bottom:2px solid #1565c0;padding-bottom:4px}h3{font-size:17px;margin:1.4em 0 .3em}
@@ -13,7 +13,7 @@ code,kbd{background:#f1f1f1;padding:1px 5px;border-radius:4px;font-size:.92em}.c
 dt{font-weight:700;margin-top:.7em}dd{margin:.1em 0 .3em 1.2em}
 </style></head><body>
 <h1>Nidaros CTC – manual</h1>
-<p class="draft"><b>Utkast</b> for programversjon 2.95. For benksyttere, dommere og testere. Skjermbilder er tatt fra selve programmet. Tilbakemeldinger tas imot av Christian Lauvrud og Krister Bertilsson. Programmet er et hjelpemiddel; det er ikke en offisiell avgjørelse – kampledelsen og dommerne har siste ord.</p>
+<p class="draft"><b>Utkast</b> for programversjon 3.03. For benksyttere, dommere og testere. Skjermbilder er tatt fra selve programmet. Tilbakemeldinger tas imot av Christian Lauvrud og Krister Bertilsson. Programmet er et hjelpemiddel; det er ikke en offisiell avgjørelse – kampledelsen og dommerne har siste ord.</p>
 
 <nav><b>Innhold</b><ol>
 <li><a href="#kom-i-gang">Kom i gang på fem minutter</a></li>
@@ -122,6 +122,7 @@ dt{font-weight:700;margin-top:.7em}dd{margin:.1em 0 .3em 1.2em}
 <ul><li><b>Metode:</b> hvilke to hull som er brukt, ytterkant–ytterkant, fratrukket kaliber, og resultatet i mm og MOA.</li>
 <li><b>Skala:</b> hvilken kilde som er brukt og om kalibreringen er grønn, gul eller rød.</li>
 <li><b>Plassering</b> av hvert av de to hullene: satt for hånd, satt av magneten (stabil eller ⚠ usikker), eller funnet av hullfinneren.</li>
+<li><b>Kantstøtte</b> (bare for skann, ca. 250 dpi eller mer): hvor stor del av en sirkel på kulens størrelse rundt markøren som har en synlig kant. Dommerne ser den sentriske ringen etter kula og overser rifter og flipper. Er bare en kort bue synlig (under 150°), står det «lav», og plasseringen er da skjønnsmessig – ikke feil, men noe du bør kontrollere selv. Hull i det svarte feltet har ingen kant å vurdere. Kantstøtten påvirker aldri CTC og flytter aldri markørene. <i>Terskelene (lav under 150°, middels 150–199°, god fra 200°) er foreløpige, målt på elleve hull i Fredriksberg-skannene; bare to av dem faller i «lav». Det er ikke vist at indikatoren fanger feilplasserte hull: på FB WU er CTC 0,23 mm fra dommeren, men begge hull får «god» kantstøtte.</i> På foto vises den ikke, fordi kanten ofte er svak selv der hullet er riktig plassert.</li>
 <li><b>Oppløsning</b> og typisk usikkerhet, samt <b>ramme og straff</b>.</li></ul>
 <p><b>Grønn</b> = alt er som det skal. <b>Gul</b> = noe bør kontrolleres: kalibreringen er gul, ett hull er satt av magneten med ⚠ eller ligger i det svarte feltet, oppløsningen er under 250 dpi, eller ramma mangler. <b>Rød</b> = kalibreringen er usikker, begge hull er usikre, eller oppløsningen er under ca. 150 dpi. Teksten og fargen følger med i CSV-filen (kolonnene «Målekontroll» og «Målebeskrivelse»), slik at målingen kan etterprøves.</p>
 <div class="note">Et hull regnes som «satt for hånd» så snart du har flyttet det selv, også hvis magneten satte det først.</div>
@@ -171,7 +172,7 @@ dt{font-weight:700;margin-top:.7em}dd{margin:.1em 0 .3em 1.2em}
 <g stroke="#555" stroke-width="1.5" fill="none" marker-end="url(#c)"><path d="M274 74 Q300 80 316 106"/><path d="M376 79 Q345 85 324 106"/><path d="M289 160 Q300 135 315 114"/><path d="M356 155 Q340 135 325 114"/></g>
 <text x="40" y="40" font-size="13" font-family="sans-serif" fill="#1565c0">blå = der du klikker (ulike steder)</text><text x="40" y="58" font-size="13" font-family="sans-serif" fill="#00a152">grønn = fastpunktet magneten ender på</text>
 <text x="320" y="215" text-anchor="middle" font-size="12" font-family="sans-serif">magneten snapper på nytt fra resultatet til punktet ikke flytter seg mer (maks 4 runder)</text></svg><figcaption>Én snapping avhenger litt av hvor du klikket. Derfor gjentar magneten snappingen fra resultatet til punktet ikke flytter seg mer. Da får du samme svar uansett hvor i nærheten du klikker.</figcaption></figure>
-<p>Når du setter et nytt hull sjekker programmet i tillegg stabiliteten ved å snappe fra fire punkter rundt klikket. Hvis resultatene sprikker mer enn 0,08 mm, eller magneten ikke finner samme hull fra nabopunktene, vises <b>«⚠ Magneten er usikker på hull n»</b> og et oransje ⚠ ved hullet. Det betyr: <b>sjekk markøren for hånd</b> – sirkelen skal følge hullkanten.</p>
+<p>Når du setter et nytt hull sjekker programmet i tillegg stabiliteten ved å snappe fra fire punkter rundt klikket. Hvis resultatene sprikker mer enn 0,08 mm, eller magneten ikke finner samme hull fra nabopunktene, vises <b>«⚠ Magneten er usikker på hull n»</b> og et oransje ⚠ ved hullet. Det betyr: <b>sjekk markøren for hånd</b> – sirkelen skal følge hullkanten. Merk at «±0,00 mm» er normalt: magneten er et fastpunkt og gir samme svar fra nabopunkter. Det viser at resultatet er <b>gjentakbart</b>, ikke at det er riktig. Et konsekvent feil svar (for eksempel en ring som telles som hullkant) gir også ±0,00 mm.</p>
 <div class="warn">Stabil betyr ikke automatisk riktig. På revne hull kan magneten gi et konsistent, men noe skjevt svar. Se alltid etter at sirkelen følger de frie kantene.</div>
 
 <h3>Hull i den svarte firkanten</h3>
@@ -226,5 +227,5 @@ dt{font-weight:700;margin-top:.7em}dd{margin:.1em 0 .3em 1.2em}
 <li><b>Usikkerhet:</b> På et 600 dpi-skann ligger markørplasseringen normalt innenfor ±0,05–0,15 mm. Programmet er stabilere enn en enkel manuell avlesning, men er ikke «fasit».</li>
 <li>Denne manualen er et utkast. Meld fra om det som er uklart eller feil.</li>
 </ul>
-<hr><p style="font-size:13px;color:#555">Nidaros CTC v2.95 · © 2026 Christian Lauvrud og Krister Bertilsson · PolyForm Noncommercial 1.0.0</p>
+<hr><p style="font-size:13px;color:#555">Nidaros CTC v3.03 · © 2026 Christian Lauvrud og Krister Bertilsson · PolyForm Noncommercial 1.0.0</p>
 </body></html>

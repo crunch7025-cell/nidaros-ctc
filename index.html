@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src blob: https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; connect-src 'self' data: blob: https://cdn.jsdelivr.net; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nidaros CTC v3.02</title>
+<title>Nidaros CTC v3.03</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font:14px/1.4 system-ui,Segoe UI,sans-serif;color:#1c1f24;background:#eef0f3;height:100vh;display:flex;flex-direction:column}
@@ -66,7 +66,7 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </head>
 <body>
 <header>
-  <h1 title="Gruppemåler for NBSK-stevner på Jonsvatnet">Nidaros CTC <small style="font-weight:400;opacity:.95">v3.02</small></h1>
+  <h1 title="Gruppemåler for NBSK-stevner på Jonsvatnet">Nidaros CTC <small style="font-weight:400;opacity:.95">v3.03</small></h1>
   <input type="file" id="file"> <!-- uten accept: iOS gråer ellers ut PDF/TIFF/HEIC i filvelgeren; typen sjekkes i loadImage -->
   <label id="pickl" for="file">📁 Velg bilde</label>
   <label id="camlbl">📷 Ta bilde<input type="file" id="filecam" accept="image/*" capture="environment"></label>
@@ -189,7 +189,7 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
       <small>NBSF Vedtekter 2016 §3.6.13–3.6.17: Gruppestørrelse er største <b>senter-til-senter</b>-avstand mellom ytterhullene (ytterkant til ytterkant minus kaliber). Kun hull innenfor eller tangerende rammen telles. 1 MOA tillegg per hull utenfor rammen og per manglende skudd: 29,09 mm (100 m), 58,18 mm (200 m), 87,27 mm (300 m), 145,45 mm (500 m).</small>
     </fieldset>
     <details id="about"><summary style="cursor:pointer;font-weight:600;margin:8px 0 6px">Om Nidaros CTC</summary>
-    <fieldset class="vfs"><legend>Nidaros CTC v3.02</legend>
+    <fieldset class="vfs"><legend>Nidaros CTC v3.03</legend>
       <div><b>Gruppemåler for NBSK-stevner på Jonsvatnet.</b> Måler gruppestørrelse (senter-til-senter) fra skann eller foto av skiver.</div>
       <div style="margin-top:6px"><b>📖 <a href="manual.html" target="_blank" rel="noopener">Manual</a></b> (norsk): kalibrering, verktøyene, magneten og hvordan CTC beregnes. Åpnes i ny fane; ligger ved siden av programmet på nettsiden.</div>
       <div style="margin-top:6px">© 2026 Christian Lauvrud · <a href="mailto:lauvrud@gmail.com">lauvrud@gmail.com</a> &amp; Krister Bertilsson · <a href="mailto:30br.kb@gmail.com">30br.kb@gmail.com</a></div>
@@ -660,7 +660,7 @@ function ctcReport(r){
     if(h.how==='magnet'){if(h.st&&h.st.black){ac[1]++;return[1,`hull ${n}: magnet, men hullet ligger i det svarte feltet (ikke til å stole på)`]}
       if(h.st&&h.st.wide){ac[1]++;return[1,`hull ${n}: magnet, men bare et forslag med utvidet søk (åpent/revet hull)`]}
       if(h.st&&h.st.bad){ac[1]++;return[1,`hull ${n}: magnet, ⚠ usikker (${h.st.n<3?'fant ikke samme hull fra nabopunktene':'±'+f2(h.st.sd,2)+' mm mellom forsøk'})`]}
-      return[0,`hull ${n}: satt av magneten${h.st?' (stabil, ±'+f2(h.st.sd,2)+' mm mellom forsøk)':''}`]}
+      return[0,`hull ${n}: satt av magneten${h.st?' (gjentakbar fra nabopunkter, ±'+f2(h.st.sd,2)+' mm – sier ikke at plasseringen er riktig)':''}`]}
     if(h.how==='finder'){if(h.st&&h.st.bad){ac[1]++;return[1,`hull ${n}: funnet av hullfinneren, men usikker (${h.st.why||'ikke bekreftet'})`]}return[0,`hull ${n}: funnet av hullfinneren (bekreftet av både kantbue og magnet)`]}
     return[0,`hull ${n}: satt for hånd`]};
   add(0,`Metode: senter-til-senter mellom hull ${ia+1} og ${ib+1}. Ytterkant–ytterkant ${f2(r.outer)} mm − kaliber ${f2(r.dia)} mm = <b>${f2(g.ctc)} mm</b> (${f2(g.ctc/r.moa,3)} MOA ved ${r.dist} m).`);
@@ -2092,7 +2092,7 @@ async function saveMeasured(){
       const put=async(f,b)=>{const h=await sub.getFileHandle(f,{create:true}),w=await h.createWritable();await w.write(b);await w.close()};
       await put('maalt.png',ann);
       await put('bilde.png',await toBlob(S.img));
-      await put('data.json',JSON.stringify({program:'Nidaros CTC v3.02',navn:name,tidspunkt:new Date().toISOString(),avstand_m:+$('dist').value,kulediameter_mm:+$('dia').value,skala_mm_per_piksel:S.scale,
+      await put('data.json',JSON.stringify({program:'Nidaros CTC v3.03',navn:name,tidspunkt:new Date().toISOString(),avstand_m:+$('dist').value,kulediameter_mm:+$('dia').value,skala_mm_per_piksel:S.scale,
         ctc_mm:r&&r.g?r.g.ctc:null,straff_antall:r?r.pen:null,straff_mm:r?r.penMm:null,resultat_mm:r&&r.g?r.official:null,skudd_utenfor_ramma_manuelt:r?r.miss:0,
         hull_piksler:S.holes.map(h=>({x:+h.x.toFixed(1),y:+h.y.toFixed(1)}))},null,2));
       msg(`Lagret i «${dirHandle.name}/${fn}» (maalt.png, bilde.png, data.json).`);return true;
