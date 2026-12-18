@@ -13,11 +13,10 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 #stage{position:relative;flex:1 1 auto;min-height:55dvh;min-height:55vh;background:#000;touch-action:none;overflow:hidden}
 #cv{position:absolute;left:0;top:0;display:block;touch-action:none}
 #loupe{position:absolute;left:6px;top:6px;width:96px;height:96px;border:2px solid #fff;border-radius:50%;background:#000;display:none;pointer-events:none}
-#info{padding:3px 8px;background:var(--card);font-size:12px;line-height:1.25;color:var(--mut);max-height:2.6em;overflow:hidden}
-#res{padding:4px 8px;background:var(--card);border-top:1px solid #2a3540;font-size:12px}
+#info{padding:3px 8px;background:var(--card);font-size:12px;line-height:1.25;color:var(--mut);max-height:3.9em;overflow:hidden}
+#info b{color:#ffd400}#res{padding:4px 8px;background:var(--card);border-top:1px solid #2a3540;font-size:12px}
 #res .sm{display:block;max-height:2.6em;overflow:hidden;line-height:1.3}#res.open .sm{max-height:none}
 #res .big{font-size:18px;font-weight:600}#res small{color:var(--mut)}
-#pad{height:70px;margin:4px 8px;font-size:12px;text-align:center;padding:0 8px;border:2px dashed #4a5b69;border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--mut);touch-action:none;user-select:none}
 .row{display:flex;gap:6px;padding:4px 8px;align-items:center;flex-wrap:nowrap}.row label{display:flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap}
 input[type=number]{width:56px;font-size:14px;background:#0c1116;color:var(--fg);border:1px solid #33414d;border-radius:6px;padding:6px}
 .warn{color:var(--warn)}.bad{color:var(--bad)}
@@ -25,12 +24,11 @@ input[type=number]{width:56px;font-size:14px;background:#0c1116;color:var(--fg);
 <header><b>CTC mobil</b><span class="tag">veiledende</span>
 <label class="btn">Ta/velg bilde<input id="file" type="file" accept="image/*" capture="environment" hidden></label>
 <button id="tglRing">Ringer</button></header>
-<div id="info">Velg et nærbilde av en norsk 100 m-skive (ringer og firkant; ramma trengs ikke).</div>
+<div id="info"><b id="mode"></b> <span id="stat">Velg et nærbilde av en norsk 100 m-skive (ringer og firkant; ramma trengs ikke).</span></div>
 <div id="stage"><canvas id="cv"></canvas><canvas id="loupe" width="264" height="264"></canvas></div>
-<div class="row"><button id="b1" class="on">Hull 1</button><button id="b2">Hull 2</button>
-<label>Kal. mm <input id="dia" type="number" value="6.17" step="0.01" min="1"></label>
-<button id="fit">Tilpass</button></div>
-<div id="pad">Styreplate: dra her for å flytte aktiv ring i små steg</div>
+<div class="row"><button id="b1">Hull 1</button><button id="b2">Hull 2</button><button id="bpan" class="on">Flytt bilde</button>
+<label>Kal <input id="dia" type="number" value="6.17" step="0.01" min="1"></label>
+<button id="fit" title="Tilpass visning">⤢</button></div>
 <div id="res">Ingen hull plassert.</div>
 </div>
 <script>
@@ -144,12 +142,12 @@ function homFit(ringPts,radii,c,phi,q,s0){const p0=[Math.cos(phi)/s0,-q*Math.sin
 function inv3(m){const [a,b,c,d,e,f,g,h,i]=m,A=e*i-f*h,B=-(d*i-f*g),C=d*h-e*g,det=a*A+b*B+c*C;if(Math.abs(det)<1e-30)return null;return [A/det,-(b*i-c*h)/det,(b*f-c*e)/det,B/det,(a*i-c*g)/det,-(a*f-c*d)/det,C/det,-(a*h-b*g)/det,(a*e-b*d)/det]}
 /* =================== App =================== */
 const $=id=>document.getElementById(id);
-const S={img:null,work:null,w:0,h:0,res:null,H:null,rect:null,rw:0,rh:0,ps:0.06,X0:-45,Y0:-52,mk:[null,null],act:0,view:{k:1,ox:0,oy:0},showRing:true,msg:''};
+const S={img:null,work:null,w:0,h:0,res:null,H:null,rect:null,rw:0,rh:0,ps:0.06,X0:-45,Y0:-52,mk:[null,null],act:null,grab:false,view:{k:1,ox:0,oy:0},showRing:true,msg:''};
 const MM_PER_MOA_100=29.089;
-function setInfo(t,cls){const e=$('info');e.textContent=t;e.className=cls||''}
+function setInfo(t,cls){const e=$('stat');e.textContent=t;e.className=cls||''}
 async function loadFromImage(img){
   S.img=img;const mx=1300,f=Math.min(1,mx/Math.max(img.naturalWidth||img.width,img.naturalHeight||img.height)),w=Math.round((img.naturalWidth||img.width)*f),h=Math.round((img.naturalHeight||img.height)*f);
-  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,w,h);S.work=c;S.w=w;S.h=h;S.mk=[null,null];
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,w,h);S.work=c;S.w=w;S.h=h;S.mk=[null,null];S.act=null;updateMode();
   const d=x.getImageData(0,0,w,h).data,g=new Float32Array(w*h);for(let i=0;i<w*h;i++)g[i]=0.299*d[4*i]+0.587*d[4*i+1]+0.114*d[4*i+2];
   setInfo('Gjenkjenner ringer …');await new Promise(r=>setTimeout(r,30));
   const t0=performance.now(),o=detectRings(g,w,h);
@@ -159,7 +157,7 @@ async function loadFromImage(img){
   const b=idc.best,asg=b.asg,hf=homFit(asg.map(([i,k])=>o.kept[keep[i]]),asg.map(([i,k])=>NOM[k]/2),[o.cx,o.cy],o.phi,o.q,b.s);
   S.H=hf.H;S.res={ok:true,nRings:b.n,asg:asg.map(a=>a[1]),ambig:idc.ambig,sEll:b.s,rms:hf.rms,q:o.q,ms:performance.now()-t0,w,h,f};
   buildRect();
-  const few=b.n<3;setInfo(`Ringer: ${b.n} av 4 funnet${few?' (bare to: skalaen er usikker)':''}${idc.ambig?', tvetydig identifisering':''}. Rettet bilde: ${S.ps.toFixed(2)} mm/px. Tilpasningsfeil ${hf.rms.toFixed(2)} mm. Trykk på hullet for å plassere.`,(few||idc.ambig)?'warn':'');
+  const few=b.n<3;setInfo(`Ringer: ${b.n} av 4 funnet${few?' (bare to: skalaen er usikker)':''}${idc.ambig?', tvetydig identifisering':''}. Rettet bilde: ${S.ps.toFixed(2)} mm/px. Tilpasningsfeil ${hf.rms.toFixed(2)} mm. Zoom inn og velg Hull 1.`,(few||idc.ambig)?'warn':'');
   fitView();draw();return S.res}
 function buildRect(){const W=Math.round(90/S.ps),Hh=Math.round(99/S.ps),c=document.createElement('canvas');c.width=W;c.height=Hh;const x=c.getContext('2d'),out=x.createImageData(W,Hh),o=out.data,
   src=S.work.getContext('2d').getImageData(0,0,S.w,S.h).data,w=S.w,h=S.h,H=S.H;
@@ -188,25 +186,41 @@ function drawLoupe(){const L=$('loupe'),m=S.mk[S.act];if(!m||!S.rect){L.style.di
   const mm=12,px=mm/S.ps,sx=(m.x-S.X0)/S.ps-px/2,sy=(m.y-S.Y0)/S.ps-px/2;c.drawImage(S.rect,sx,sy,px,px,0,0,W,W);const dia=+$('dia').value||6.17,r=dia/2/mm*W;c.strokeStyle='#ffd400';c.lineWidth=2;c.beginPath();c.arc(W/2,W/2,r,0,7);c.stroke();c.beginPath();c.moveTo(W/2-6,W/2);c.lineTo(W/2+6,W/2);c.moveTo(W/2,W/2-6);c.lineTo(W/2,W/2+6);c.stroke()}
 function result(){const a=S.mk[0],b=S.mk[1];if(!a||!b||!S.res||!S.res.ok)return null;const ctc=Math.hypot(a.x-b.x,a.y-b.y),moa=ctc/MM_PER_MOA_100,us=0.01*ctc,up=0.4,u=Math.hypot(us,up);return {ctc,moa,u,us,up}}
 function report(){const e=$('res'),r=result();if(!S.res||!S.res.ok){e.textContent='Ingen skala.';return}
-  if(!r){e.innerHTML='<span class="sm"><b>Plasser begge ytterhullene:</b> trykk i bildet, finjuster med styreplaten. Ringen (kaliber) skal ligge innenfor ytterkanten av skadene, slik dommeren måler ytterkant til ytterkant minus kaliber. Trykk her for å utvide.</span>';return}
+  if(!r){e.innerHTML='<span class="sm"><b>Zoom inn på gruppa, velg Hull 1, trykk på hullet, hold på ringen og dra for å finjustere. Så Hull 2.</b> Ringen (kaliber) skal ligge innenfor ytterkanten av skadene (dommeren måler ytterkant til ytterkant minus kaliber). Trykk her for å utvide.</span>';return}
   e.innerHTML=`<div class="big">CTC ${r.ctc.toFixed(2).replace('.',',')} mm · ${r.moa.toFixed(2).replace('.',',')} MOA (100 m)</div><small class="sm">Veiledende, ± ca. ${r.u.toFixed(2).replace('.',',')} mm: skala fra ringene (avvik mot ramme målt +0,7 %, n = 4) ± ${r.us.toFixed(2).replace('.',',')} mm og plassering av to hull ± ${r.up.toFixed(1).replace('.',',')} mm (antatt). Dommerne avgjør offisielt.${S.res.nRings<3?' <b class="warn">Bare '+S.res.nRings+' ringer: skalaen er usikker.</b>':''}</small>`}
-/* interaksjon */
-const ptrs=new Map();let tapT=0,tapXY=null,pinch=null;
-cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.offsetX*S.dpr,y:e.offsetY*S.dpr,x0:e.offsetX*S.dpr,y0:e.offsetY*S.dpr});if(ptrs.size===1){tapT=performance.now();tapXY=[e.offsetX*S.dpr,e.offsetY*S.dpr]}else{tapT=0;const [p,q]=[...ptrs.values()];pinch={d:Math.hypot(p.x-q.x,p.y-q.y),k:S.view.k}}});
+/* interaksjon (v3): modus = aktiv markør (0/1) eller ingen (null = flytt bilde). Aktiv markør: ett trykk plasserer, trykk-og-hold på ringen + dra
+   flytter ringen relativt (dempet), ett-fingers drag flytter aldri visningen. Ingen markør: ett-fingers drag panorerer, trykk gjør ingenting.
+   To fingre klyper/panorerer alltid. */
+const HOLD=300,DAMP=0.5,GRAB_CSS=40;
+const ptrs=new Map();let pinch=null,g=null;
+function cancelHold(){if(g){clearTimeout(g.timer);g=null}S.grab=false}
+function clampK(k){const m=Math.min(cv.width,cv.height);return Math.max(m/90,Math.min(m/6,k))}
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const x=e.offsetX*S.dpr,y=e.offsetY*S.dpr;ptrs.set(e.pointerId,{x,y,x0:x,y0:y,t0:performance.now(),ign:false});
+  if(ptrs.size>=2){cancelHold();for(const q of ptrs.values())q.ign=true;const [p,q]=[...ptrs.values()];pinch={d:Math.hypot(p.x-q.x,p.y-q.y),mx:(p.x+q.x)/2,my:(p.y+q.y)/2};draw();return}
+  if(S.act!=null&&S.res&&S.res.ok){g={id:e.pointerId,moved:false,timer:setTimeout(()=>{
+      if(!g||g.moved)return;const m=S.mk[S.act],p=ptrs.get(g.id);if(!m||!p)return;const s=toScr(m.x,m.y),rad=Math.max((+$('dia').value||6.17)/2*S.view.k*1.5,GRAB_CSS*S.dpr);
+      if(Math.hypot(p.x-s[0],p.y-s[1])<=rad){S.grab=true;if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}draw()}},HOLD)}}});
 cv.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;const nx=e.offsetX*S.dpr,ny=e.offsetY*S.dpr,dx=nx-p.x,dy=ny-p.y;p.x=nx;p.y=ny;
-  if(ptrs.size===1){S.view.ox+=dx;S.view.oy+=dy;draw()}else if(ptrs.size===2&&pinch){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2,k0=S.view.k,k1=Math.max(Math.min(cv.width,cv.height)/90,Math.min(Math.min(cv.width,cv.height)/6,pinch.k*d/pinch.d)),mmx=(mx-S.view.ox)/k0,mmy=(my-S.view.oy)/k0;S.view.k=k1;S.view.ox=mx-mmx*k1;S.view.oy=my-mmy*k1;draw()}});
-const up=e=>{const p=ptrs.get(e.pointerId);ptrs.delete(e.pointerId);if(p&&tapT&&performance.now()-tapT<350&&Math.hypot(p.x-p.x0,p.y-p.y0)<10*S.dpr&&S.res&&S.res.ok){const [x,y]=toMm(p.x0,p.y0);placeMarker(S.act,x,y)}tapT=0;if(ptrs.size<2)pinch=null};
+  if(ptrs.size>=2&&pinch){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2,k0=S.view.k,k1=clampK(k0*d/pinch.d),mmx=(pinch.mx-S.view.ox)/k0,mmy=(pinch.my-S.view.oy)/k0;
+    S.view.k=k1;S.view.ox=mx-mmx*k1;S.view.oy=my-mmy*k1;pinch.d=d;pinch.mx=mx;pinch.my=my;draw();return}
+  if(ptrs.size!==1||p.ign)return;
+  if(S.act==null){S.view.ox+=dx;S.view.oy+=dy;draw()}
+  else if(g&&g.id===e.pointerId){if(S.grab){const m=S.mk[S.act];if(m){m.x+=dx/S.view.k*DAMP;m.y+=dy/S.view.k*DAMP;draw()}}else if(Math.hypot(p.x-p.x0,p.y-p.y0)>10*S.dpr){g.moved=true}}});
+const up=e=>{const p=ptrs.get(e.pointerId);ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
+  if(p&&g&&g.id===e.pointerId){clearTimeout(g.timer);const dt=performance.now()-p.t0;
+    if(S.grab){S.grab=false;g=null;if(S.mk[0]&&S.mk[1])setAct(null);else draw();return} // slipp = ferdig; begge hull satt: ingen aktiv markør
+    if(e.type==='pointerup'&&!p.ign&&!g.moved&&dt<HOLD&&S.res&&S.res.ok&&S.act!=null){const [x,y]=toMm(p.x0,p.y0);placeMarker(S.act,x,y)}
+    g=null}};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-function placeMarker(i,x,y){S.mk[i]={x,y};draw()}
-/* styreplate: relativ flytting av aktiv ring */
-let padLast=null;const pad=$('pad');
-pad.addEventListener('pointerdown',e=>{pad.setPointerCapture(e.pointerId);padLast=[e.clientX,e.clientY]});
-pad.addEventListener('pointermove',e=>{if(!padLast||!S.mk[S.act])return;const dx=e.clientX-padLast[0],dy=e.clientY-padLast[1];padLast=[e.clientX,e.clientY];const gain=0.25/(S.view.k/S.dpr);S.mk[S.act].x+=dx*gain;S.mk[S.act].y+=dy*gain;draw()});
-pad.addEventListener('pointerup',()=>padLast=null);pad.addEventListener('pointercancel',()=>padLast=null);
-function setAct(i){S.act=i;$('b1').classList.toggle('on',i===0);$('b2').classList.toggle('on',i===1);draw()}
-$('res').onclick=()=>$('res').classList.toggle('open');$('b1').onclick=()=>setAct(0);$('b2').onclick=()=>setAct(1);$('fit').onclick=()=>{fitView();draw()};$('dia').oninput=draw;
+function placeMarker(i,x,y){S.mk[i]={x,y};updateMode();draw()}
+function updateMode(){let t;
+  if(S.act==null)t='Flytt bilde: dra = panorer, klyp = zoom.';
+  else t=S.mk[S.act]?`Hull ${S.act+1}: hold på ringen og dra for å finjustere.`:`Hull ${S.act+1}: trykk i bildet for å plassere.`;
+  $('mode').textContent=t;$('b1').classList.toggle('on',S.act===0);$('b2').classList.toggle('on',S.act===1);$('bpan').classList.toggle('on',S.act==null)}
+function setAct(i){cancelHold();S.act=i;updateMode();draw()}
+$('res').onclick=()=>$('res').classList.toggle('open');$('b1').onclick=()=>setAct(S.act===0?null:0);$('b2').onclick=()=>setAct(S.act===1?null:1);$('bpan').onclick=()=>setAct(null);$('fit').onclick=()=>{fitView();draw()};$('dia').oninput=draw;
 $('tglRing').onclick=()=>{S.showRing=!S.showRing;draw()};
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>loadFromImage(img);img.src=URL.createObjectURL(f)};
 window.addEventListener('resize',resize);window.addEventListener('orientationchange',()=>setTimeout(resize,200));if(window.ResizeObserver)new ResizeObserver(resize).observe($('stage'));if(window.visualViewport)visualViewport.addEventListener('resize',resize);resize();
-window.NCM={S,loadFromImage,placeMarker,result,detectRings,identify,homFit,setAct,resize,fitView,draw};
+updateMode();window.NCM={S,setAct,loadFromImage,placeMarker,result,detectRings,identify,homFit,setAct,resize,fitView,draw};
 </script></body></html>
