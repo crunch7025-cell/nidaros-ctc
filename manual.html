@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="nb"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nidaros CTC – manual (utkast v3.28)</title>
+<title>Nidaros CTC – manual (utkast v3.29)</title>
 <style>
 body{font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1c1c1c;max-width:860px;margin:0 auto;padding:16px 18px 80px;background:#fff}
 h1{font-size:28px;margin:.3em 0}h2{font-size:22px;margin:1.8em 0 .4em;border-bottom:2px solid #1565c0;padding-bottom:4px}h3{font-size:17px;margin:1.4em 0 .3em}
@@ -13,7 +13,7 @@ code,kbd{background:#f1f1f1;padding:1px 5px;border-radius:4px;font-size:.92em}.c
 dt{font-weight:700;margin-top:.7em}dd{margin:.1em 0 .3em 1.2em}
 </style></head><body>
 <h1>Nidaros CTC – manual</h1>
-<p class="draft"><b>Utkast</b> for programversjon 3.28. For benksyttere, dommere og testere. Skjermbilder er tatt fra selve programmet. Tilbakemeldinger tas imot av Christian Lauvrud og Krister Bertilsson. Programmet er et hjelpemiddel; det er ikke en offisiell avgjørelse – kampledelsen og dommerne har siste ord.</p>
+<p class="draft"><b>Utkast</b> for programversjon 3.29. For benksyttere, dommere og testere. Skjermbilder er tatt fra selve programmet. Tilbakemeldinger tas imot av Christian Lauvrud og Krister Bertilsson. Programmet er et hjelpemiddel; det er ikke en offisiell avgjørelse – kampledelsen og dommerne har siste ord.</p>
 
 <nav><b>Innhold</b><ol>
 <li><a href="#kom-i-gang">Kom i gang på fem minutter</a></li>
@@ -205,7 +205,7 @@ dt{font-weight:700;margin-top:.7em}dd{margin:.1em 0 .3em 1.2em}
 <h3>Mobilfoto</h3>
 <ul><li>Ta bildet rett ovenfra, med hele ramma med. Unngå skygge og skrå vinkel (ramma rettes opp automatisk, men skråfoto er mindre nøyaktig).</li>
 <li>Kalibrer helst med <b>skyvelærprikker</b> i selve papiret (to små stikk med skyvelæret satt til kjent mål, f.eks. 125,00 mm): ingen parallakse. Alternativt en tynn linjal, og fyll da ut tykkelsen.</li>
-<li>Fotoet gir normalt en skala fra ramma og firkanten; sjekk at kontrollen er grønn eller forstå hvorfor den er gul.</li><li><b>Kantbue.</b> Under «Automatiske steg» vises om rammekantene er rette. Linsefortegning (tønneformet) og bøyde skiver gjør kantene buet, og perspektivrettingen retter ikke det. Da blir skalaen midt i skiva for stor eller for liten, omtrent 0,3 % per 1 % fortegning i bildehjørnet (feilen er ca. 2–3 ganger buen). Ved en bue på 0,10 % eller mer vises en gul advarsel, ved 0,25 % eller mer en rød. Skannere gir normalt 0,00–0,04 %. Skalakontrollen mot firkanten fanger ikke slik fortegning før den er stor, så bruk denne linja i stedet.</li></ul>
+<li><b>Nærbilde uten hel ramme.</b> Er ikke hele ramma med, kan programmet finne en «ramme» som egentlig er ringer eller andre linjer. Programmet sammenligner derfor funnet ramme med den svarte firkanten, og er skalaene mer enn dobbelt så ulike (rammen gir for stor skala) forkastes ramma. Da står det «Ramme forkastet» under «Automatiske steg», bildet rettes ikke opp, og skalaen tas fra firkanten (gult varsel: ingen uavhengig kontroll, og uten retting kan den være flere prosent feil). Klikk de fire hjørnene hvis ramma likevel er med. Sjekken virker bare for foto og når firkanten er funnet.</li><li>Fotoet gir normalt en skala fra ramma og firkanten; sjekk at kontrollen er grønn eller forstå hvorfor den er gul.</li><li><b>Kantbue.</b> Under «Automatiske steg» vises om rammekantene er rette. Linsefortegning (tønneformet) og bøyde skiver gjør kantene buet, og perspektivrettingen retter ikke det. Da blir skalaen midt i skiva for stor eller for liten, omtrent 0,3 % per 1 % fortegning i bildehjørnet (feilen er ca. 2–3 ganger buen). Ved en bue på 0,10 % eller mer vises en gul advarsel, ved 0,25 % eller mer en rød. Skannere gir normalt 0,00–0,04 %. Skalakontrollen mot firkanten fanger ikke slik fortegning før den er stor, så bruk denne linja i stedet.</li></ul>
 <h3>Hull som flyter sammen</h3>
 <p>Hvis skuddene danner ett stort revet hull, måler du senter til senter som ellers: sett markørringen til kulediameteren (dobbeltklikk på glidebryteren) og sett to ringer slik at de dekker hullets ytterste kanter. Ligger alle skudd i ett rent hull, sett begge ringene på hullet; CTC blir da omtrent 0. Magneten kan bli usikker her; kontroller for hånd.</p>
 <h3>Lagre og dokumentere</h3>
@@ -242,5 +242,5 @@ dt{font-weight:700;margin-top:.7em}dd{margin:.1em 0 .3em 1.2em}
 <li><b>Usikkerhet:</b> På et 600 dpi-skann ligger markørplasseringen normalt innenfor ±0,05–0,15 mm. Programmet er stabilere enn en enkel manuell avlesning, men er ikke «fasit».</li>
 <li>Denne manualen er et utkast. Meld fra om det som er uklart eller feil.</li>
 </ul>
-<hr><p style="font-size:13px;color:#555">Nidaros CTC v3.28 · © 2026 Christian Lauvrud og Krister Bertilsson · PolyForm Noncommercial 1.0.0</p>
+<hr><p style="font-size:13px;color:#555">Nidaros CTC v3.29 · © 2026 Christian Lauvrud og Krister Bertilsson · PolyForm Noncommercial 1.0.0</p>
 </body></html>

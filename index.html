@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src blob: https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; connect-src 'self' data: blob: https://cdn.jsdelivr.net; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nidaros CTC v3.28</title>
+<title>Nidaros CTC v3.30</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font:14px/1.4 system-ui,Segoe UI,sans-serif;color:#1c1f24;background:#eef0f3;height:100vh;display:flex;flex-direction:column}
@@ -74,7 +74,7 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </head>
 <body>
 <header>
-  <h1 title="Gruppemåler for NBSK-stevner på Jonsvatnet">Nidaros CTC <small class="verlbl">v3.28</small></h1>
+  <h1 title="Gruppemåler for NBSK-stevner på Jonsvatnet">Nidaros CTC <small class="verlbl">v3.30</small></h1>
   <input type="file" id="file"> <!-- uten accept: iOS gråer ellers ut PDF/TIFF/HEIC i filvelgeren; typen sjekkes i loadImage -->
   <label id="pickl" for="file">📁 Velg bilde</label>
   <label id="camlbl">📷 Ta bilde<input type="file" id="filecam" accept="image/*" capture="environment"></label>
@@ -103,7 +103,7 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
       <div><button class="pri" id="auto">Finn ytterhull</button> <button id="lasthole" title="Hurtigtast: Backspace eller Ctrl+Z">Fjern siste hull</button> <button id="clrholes">Fjern alle hull</button> <button id="clrroi">Fjern søkeområde</button></div>
       <label class="ringrow" title="Bare størrelsen på ringen på skjermen og i lagret bilde. Påvirker ikke målingen. Dra for å se om hullet ligger midt i ringen: er ringen i senter, ligger kanten like langt fra ringen hele veien rundt. Dobbeltklikk på glidebryteren setter ringen til kulediameteren."><b>Markørring</b> <input type="range" id="ringsl" min="3" max="9" step="0.01" value="6.17"> <input type="number" id="ringmm" value="6.17" step="0.01" min="1" max="12" style="width:64px"> mm</label>
       <label title="Valgfri. Når du klikker eller drar et hull, hopper ringen til stedet der en skive på kulens størrelse best dekker den synlige hullskaden. Forhåndsvisning (grønn, stiplet) følger musepekeren. Hold Alt for å plassere fritt. Virker ikke på svært mørke eller tomme områder."><input type="checkbox" id="snap"> Magnet (eksperimentell, best på rene skann): ringen hopper til hullkanten (Alt = fritt)</label>
-      <label title="Viser hva magneten ser under pekeren (rødt = skade, blått = svart ring som ikke teller, turkise prikker = plasseringer som dekker skaden like godt, grønn ring = valgt sted) og hva hullfinneren brukte til kantbuen (gule prikker = kantpunkter som brukes, magenta = revet papir utenfor kulekanten (brukes ikke), fiolett = papirlapper innenfor den indre sirkelen (prikket gul ring, 80 % av kuleradius) som er presset innover (brukes ikke), stiplet gul ytre ring = 104 % av kuleradius, røde = punkter som passet, stiplet oransje = tilpasset sirkel). Kjør «Finn ytterhull» på nytt for å se kantbuen."><input type="checkbox" id="snapdbg"> Feilsøking: vis hva magneten og hullfinneren ser</label>
+      <label title="Bare en visning: også med magneten avhuket regnes det ut hvor magneten ville plassert ringen, men hullet settes alltid der du klikker når magneten er av. Viser hva magneten ser under pekeren (rødt = skade, blått = svart ring som ikke teller, turkise prikker = plasseringer som dekker skaden like godt, grønn ring = valgt sted) og hva hullfinneren brukte til kantbuen (gule prikker = kantpunkter som brukes, magenta = revet papir utenfor kulekanten (brukes ikke), fiolett = papirlapper innenfor den indre sirkelen (prikket gul ring, 80 % av kuleradius) som er presset innover (brukes ikke), stiplet gul ytre ring = 104 % av kuleradius, røde = punkter som passet, stiplet oransje = tilpasset sirkel). Kjør «Finn ytterhull» på nytt for å se kantbuen."><input type="checkbox" id="snapdbg"> Feilsøking: vis hva magneten og hullfinneren ser</label>
     </fieldset>
     <details id="vaids" class="vfs"><summary style="cursor:pointer;font-weight:600;margin:4px 0 8px">Måle­hjelp: markør og bildefilter (kun visning)</summary>
     <fieldset><legend>Markørens utseende</legend>
@@ -206,7 +206,7 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
       <small>NBSF Vedtekter 2016 §3.6.13–3.6.17: Gruppestørrelse er største <b>senter-til-senter</b>-avstand mellom ytterhullene (ytterkant til ytterkant minus kaliber). Kun hull innenfor eller tangerende rammen telles. 1 MOA tillegg per hull utenfor rammen og per manglende skudd: 29,09 mm (100 m), 58,18 mm (200 m), 87,27 mm (300 m), 145,45 mm (500 m).</small>
     </fieldset>
     <details id="about"><summary style="cursor:pointer;font-weight:600;margin:8px 0 6px">Om Nidaros CTC</summary>
-    <fieldset class="vfs"><legend>Nidaros CTC v3.28</legend>
+    <fieldset class="vfs"><legend>Nidaros CTC v3.30</legend>
       <div><b>Gruppemåler for NBSK-stevner på Jonsvatnet.</b> Måler gruppestørrelse (senter-til-senter) fra skann eller foto av skiver.</div>
       <div style="margin-top:6px"><b>📖 <a href="manual.html" target="_blank" rel="noopener">Manual</a></b> (norsk): kalibrering, verktøyene, magneten og hvordan CTC beregnes. Åpnes i ny fane; ligger ved siden av programmet på nettsiden.</div>
       <div style="margin-top:6px">© 2026 Christian Lauvrud · <a href="mailto:lauvrud@gmail.com">lauvrud@gmail.com</a> &amp; Krister Bertilsson · <a href="mailto:30br.kb@gmail.com">30br.kb@gmail.com</a></div>
@@ -433,7 +433,7 @@ const I18N=(()=>{
     ['Fil: TIFF uten oppløsning (dpi) – kalibrer som vanlig.','File: TIFF without resolution (dpi) – calibrate as usual.'],
     ['Fil: TIFF ','File: TIFF '],[' → vist ',' → shown at '],['(nedskalert ','(downscaled '],['. Skalaen er den samme.','. The scale is the same.'],[' (full oppløsning).',' (full resolution).'],
     [' Magnet (eksperimentell, best på rene skann): ringen hopper til hullkanten (Alt = fritt)',' Magnet (experimental, best on clean scans): ring snaps to the hole edge (Alt = free)'],['Valgfri. Når du klikker eller drar et hull, hopper ringen til stedet der en skive på kulens størrelse best dekker den synlige hullskaden. Forhåndsvisning (grønn, stiplet) følger musepekeren. Hold Alt for å plassere fritt. Virker ikke på svært mørke eller tomme områder.','Optional. When you click or drag a hole, the ring snaps to where a disc the size of the bullet best covers the visible damage. A preview (green, dashed) follows the pointer. Hold Alt to place freely. Does not work on very dark or empty areas.'],
-    [' Feilsøking: vis hva magneten og hullfinneren ser',' Debug: show what the magnet and the hole finder see'],['Magnet','Magnet'],['tyngdepunkt (kompakt platå)','centroid (compact plateau)'],['nærmest klikket (utstrakt platå)','nearest to click (extended plateau)'],[' + kantbue',' + edge arc'],['platå','plateau'],['punkter','points'],['utstrekning','extent'],['Magnet: ingen tydelig hullskade under ringen','Magnet: no clear hole damage under the ring'],
+    [' Feilsøking: vis hva magneten og hullfinneren ser',' Debug: show what the magnet and the hole finder see'],['Magnet','Magnet'],['tyngdepunkt (kompakt platå)','centroid (compact plateau)'],['nærmest klikket (utstrakt platå)','nearest to click (extended plateau)'],[' + kantbue',' + edge arc'],['platå','plateau'],['punkter','points'],['utstrekning','extent'],['Magnet: ingen tydelig hullskade under ringen','Magnet: no clear hole damage under the ring'],['Magneten er AV (kun visning, hullet settes der du klikker)','Magnet is OFF (display only, the hole is placed where you click)'],
     [' Skala satt fra filens dpi.',' Scale set from the dpi of the file.'],
     ['Fil: PDF, side 1','File: PDF, page 1'],[' av ',' of '],[', innebygd bilde ',', embedded image '],[' Skala satt fra PDF-ens oppløsning.',' Scale set from the resolution of the PDF.'],['. Skala er ikke satt fra PDF – ramma og firkanten brukes.','. Scale is not set from the PDF – frame and square are used.'],[' Innebygd bilde har bare ',' The embedded image has only '],[' ppi – ikke brukt som skala.',' ppi – not used as scale.'],
     ['Kunne ikke lese TIFF-filen: ','Could not read the TIFF file: '],['. Lagre skanningen som JPG, PNG eller ukomprimert/LZW-TIFF.','. Save the scan as JPG, PNG or uncompressed/LZW TIFF.'],
@@ -474,6 +474,9 @@ const I18N=(()=>{
     // ---------- steg ----------
     ['Ramme: venter …','Frame: waiting …'],[/^Rammekantene er rette \(bue ([\d.,]+) %\)$/,'Frame edges are straight (bow $1 %)'],[/^Rammekantene er buet \(([\d.,]+) % av sidelengden, kantene buler (utover|innover)\): linsefortegning eller bøyd skive\. Skalaen midt i skiva kan være opptil ca\. ([\d.,]+) % feil\.$/,(m,p,d,e)=>`Frame edges are curved (${p} % of the side length, edges bulge ${d==='utover'?'outwards':'inwards'}): lens distortion or a bent card. The scale in the middle of the card may be off by up to about ${e} %.`],['Ramme funnet automatisk','Frame found automatically'],['Ramme: rettet for hånd','Frame: straightened by hand'],
     ['Ramme ikke funnet – klikk hjørnene under «Overstyr automatikk»','Frame not found – click the corners under “Override automation”'],
+    ['Ramme forkastet: den passet ikke med firkanten (nærbilde uten hel ramme?). Skalaen tas fra firkanten i et uberettet bilde og kan være flere prosent feil; klikk hjørnene under «Overstyr automatikk» hvis ramma er med','Frame rejected: it did not match the square (close-up without the whole frame?). The scale is taken from the square in an unstraightened image and can be several percent off; click the corners under “Override automation” if the frame is in the picture'],
+    [/^Det som ble funnet som ramme passer ikke med den svarte firkanten \(skalaene er ([\d.,]+) ganger fra hverandre\), så ramma ble forkastet\. Trolig er dette et nærbilde uten hel ramme\. Skalaen tas fra firkanten \(bildet er ikke rettet opp, så den kan være flere prosent feil\)\. Klikk de fire hjørnene hvis ramma likevel er med\.$/,'What was found as the frame does not match the black square (the scales differ by a factor of $1), so the frame was rejected. This is probably a close-up without the whole frame. The scale is taken from the square (the image is not straightened, so it can be several percent off). Click the four corners if the frame is in the picture after all.'],
+    ['Det som ble funnet som ramme passer ikke med den svarte firkanten og ble forkastet. Klikk de fire hjørnene for hånd.','What was found as the frame does not match the black square and was rejected. Click the four corners by hand.'],
     ['Merkelapp: venter …','Label: waiting …'],['Merkelapp lest: ','Label read: '],['Merkelapp: ','Label: '],['(skrevet for hånd)','(typed by hand)'],
     ['Merkelapp ikke lest – skriv navn for hånd','Label not read – type the name by hand'],
     ['Bildet rettet opp','Image straightened'],['bildet rettet opp','image straightened'],['firkanten','the square'],['Retting hoppet over (skanner)','Straightening skipped (scanner)'],['Bildet er ikke rettet opp','The image is not straightened'],
@@ -790,7 +793,7 @@ function paint(ctx,k,exp){
       if(z.ok&&z.arcE){ctx.save();ctx.lineWidth=1/k;ctx.strokeStyle='rgba(255,214,0,.8)';ctx.setLineDash([2/k,3/k]);if(z.loR>0){ctx.beginPath();ctx.arc(z.X,z.Y,z.loR,0,7);ctx.stroke()}ctx.setLineDash([7/k,3/k]);if(z.hiR&&z.hiR<1e6){ctx.beginPath();ctx.arc(z.X,z.Y,z.hiR,0,7);ctx.stroke()}ctx.restore()}
       if(z.arcE){ctx.fillStyle='#ffd600';for(const c of z.arcE)ctx.fillRect(c[0]-1.5/k,c[1]-1.5/k,3/k,3/k)}
       if(z.ok){ctx.strokeStyle='#00e676';ctx.lineWidth=1.6/k;ctx.beginPath();ctx.arc(z.X,z.Y,z.R,0,7);ctx.stroke();cross({x:z.X,y:z.Y},z.R*0.3,'#00e676')}
-      ctx.font=`${13/k}px sans-serif`;const tx=z.ok?`${tr('Magnet')}: ${tr(z.mode)}, ${tr('platå')} ${z.cands.length} ${tr('punkter')}, ${tr('utstrekning')} ${f2(z.ext,2)} mm`:tr('Magnet: ingen tydelig hullskade under ringen'),tw=ctx.measureText(tx).width;
+      ctx.font=`${13/k}px sans-serif`;const pre=snapOn()?'':tr('Magneten er AV (kun visning, hullet settes der du klikker)')+' · ',tx=pre+(z.ok?`${tr('Magnet')}: ${tr(z.mode)}, ${tr('platå')} ${z.cands.length} ${tr('punkter')}, ${tr('utstrekning')} ${f2(z.ext,2)} mm`:tr('Magnet: ingen tydelig hullskade under ringen')),tw=ctx.measureText(tx).width;
       ctx.fillStyle='rgba(0,0,0,.75)';ctx.fillRect(z.sx+14/k,z.sy-z.sr-22/k,tw+10/k,20/k);ctx.fillStyle='#fff';ctx.fillText(tx,z.sx+19/k,z.sy-z.sr-8/k);ctx.restore()}
     if(S._arcViz)for(const a of S._arcViz){ctx.save();ctx.fillStyle='rgba(255,214,0,.85)';for(const q of a.P)ctx.fillRect(q[0]-0.8/k,q[1]-0.8/k,1.6/k,1.6/k);
       ctx.fillStyle='#ff1744';for(const q of a.inl)ctx.fillRect(q[0]-1.2/k,q[1]-1.2/k,2.4/k,2.4/k);
@@ -1306,7 +1309,7 @@ function renderSteps(){
   if(!S.img){el.innerHTML='<small>Åpne et bilde – ramme, merkelapp, retting og skala gjøres automatisk.</small>';return}
   const A=S.auto||{},row=(ok,txt)=>`<div style="margin:1px 0"><b style="color:${ok===true?'#1b8a3b':ok===false?'#c0392b':ok==='y'?'#b7791f':'#7a8591'}">${ok===true?'✓':ok===false?'✗':ok==='y'?'⚠':'·'}</b> ${txt}</div>`;
   let h='';
-  h+=row(A.frame===undefined?null:A.frame?true:(S.rect?true:false),A.frame===undefined?'Ramme: venter …':A.frame?'Ramme funnet automatisk':S.rect?'Ramme: rettet for hånd':'Ramme ikke funnet – klikk hjørnene under «Overstyr automatikk»');
+  h+=row(A.frame===undefined?null:A.frame?true:(S.rect?true:false),A.frame===undefined?'Ramme: venter …':A.frame?'Ramme funnet automatisk':S.rect?'Ramme: rettet for hånd':(A.rej?'Ramme forkastet: den passet ikke med firkanten (nærbilde uten hel ramme?). Skalaen tas fra firkanten i et uberettet bilde og kan være flere prosent feil; klikk hjørnene under «Overstyr automatikk» hvis ramma er med':'Ramme ikke funnet – klikk hjørnene under «Overstyr automatikk»'));
   const ln=$('rname').value.trim();
   h+=row(A.label===undefined?null:A.label?true:(ln?true:false),A.label===undefined?'Merkelapp: venter …':A.label?`Merkelapp lest: <b>${ln}</b>`:ln?`Merkelapp: <b>${ln}</b> (skrevet for hånd)`:'Merkelapp ikke lest – skriv navn for hånd');
   h+=row(S.rect?true:A.skip?null:false,S.rect?'Bildet rettet opp':A.skip?'Retting hoppet over (skanner)':'Bildet er ikke rettet opp');
@@ -1446,11 +1449,19 @@ function edgeBow(quad){
   return {pct:m,max:Math.max(...ok.map(x=>Math.abs(x.pct))),sd:Math.max(...ok.map(x=>x.sd)),sides:ok};
 }
 function bowLevel(b){const m=b?Math.abs(b.pct):0;return m>=0.25?2:m>=0.10?1:0}
+/* v3.29: sanity-sjekk av funnet ramme mot den svarte firkanten (begge måles i originalbildet, før retting). På nærbilder uten hel ramme kan autoFrame finne ringer eller andre linjer som «ramme»; da blir skalaen fra ramma 4–8 ganger for stor. Firkanten har kjent mål (25,06 / 25,4 / 50,8 mm). Forholdet firkant-skala / ramme-skala skal være ca. 1. En falsk ramme på et nærbilde er mindre enn den ekte, så skalaen fra den blir for stor (forholdet 0,1–0,3 målt på fem nærbilder); under 0,5 forkastes ramma. Over 2 forkastes den IKKE: da er det like gjerne firkant-funnet i det uberettede bildet som er feil (tre 200 m-skann ga 2,6–3,1 uten at ramma var feil). Bare for foto (ikke skanner), og bare når firkanten er funnet. */
+function frameVsSquare(quad){
+  const fw=+$('fw').value,fh=+$('fh').value,a=S.autoSq;if(!(fw>0&&fh>0)||!a||!(a.s>0))return null;
+  let g;try{g=quadGeometry(quad,fw/fh)}catch(e){return null}
+  const q=g.q,d=(p,r)=>Math.hypot(p.x-r.x,p.y-r.y),e01=(d(q[0],q[1])+d(q[3],q[2]))/2;if(!(e01>0))return null;
+  const frameScale=(g.swapped?fh:fw)/e01,ratio=a.s/frameScale;
+  return {ratio,frameScale,sqScale:a.s,ok:ratio>=0.5}}
 async function autoPrepare(flipped){ // hele forberedelsen i riktig rekkefølge: ramme -> merkelapp (OCR) -> retting -> kalibrering
   const img=S.img;if(!img)return;
   let a=null;try{a=autoFrame()}catch(e){}
+  let rej=null;if(a&&!$('usedpi').checked){const fs=frameVsSquare(a.quad);if(fs&&!fs.ok){rej=fs;a=null}}
   S.bow=null;if(a){try{S.bow=edgeBow(a.quad)}catch(e){S.bow=null}}
-  S.auto={frame:!!a,skip:!!$('usedpi').checked};renderSteps();
+  S.auto={frame:!!a,skip:!!$('usedpi').checked,rej};renderSteps();
   const steps=[];
   if(a){ // merkelappen sitter rett under ramma, midt på
     const q=a.quad,P=(u,v)=>({x:q[0].x+(q[1].x-q[0].x)*u+(q[3].x-q[0].x)*v,y:q[0].y+(q[1].y-q[0].y)*u+(q[3].y-q[0].y)*v});
@@ -1480,12 +1491,13 @@ async function autoPrepare(flipped){ // hele forberedelsen i riktig rekkefølge:
     if(S.scale&&!$('usedpi').checked)document.querySelector('input[name=mode][value=pan]').click();
     update();$('ovr').open=!(S.auto.label&&S.scale);draw();
     setTimeout(()=>{if(S.img===img||S.orig===img)flashAuto()},500); // bildet byttes ut ved retting, så original (S.orig) teller også
-  }else if(!$('usedpi').checked){S.auto.label=false;$('ovr').open=true;renderSteps();msg('Fant ikke ramma automatisk. Klikk de fire hjørnene for hånd (eller bruk «Merkelapp» og «Kalibrer»).')}
+  }else if(!$('usedpi').checked){S.auto.label=false;$('ovr').open=true;renderSteps();msg(rej?'Det som ble funnet som ramme passer ikke med den svarte firkanten (skalaene er '+f2(rej.ratio,2).replace('.',',')+' ganger fra hverandre), så ramma ble forkastet. Trolig er dette et nærbilde uten hel ramme. Skalaen tas fra firkanten (bildet er ikke rettet opp, så den kan være flere prosent feil). Klikk de fire hjørnene hvis ramma likevel er med.':'Fant ikke ramma automatisk. Klikk de fire hjørnene for hånd (eller bruk «Merkelapp» og «Kalibrer»).')}
 }
 function autoRectify(manual){
   if(!S.img||S.orig)return false;
   let a=null;try{a=autoFrame()}catch(e){}
-  if(!a){if(manual)msg('Fant ikke ramma automatisk. Klikk de fire hjørnene for hånd.');return false}
+  let rej=null;if(a&&!$('usedpi').checked){const fs=frameVsSquare(a.quad);if(fs&&!fs.ok){rej=fs;a=null}}
+  if(!a){if(manual)msg(rej?'Det som ble funnet som ramme passer ikke med den svarte firkanten og ble forkastet. Klikk de fire hjørnene for hånd.':'Fant ikke ramma automatisk. Klikk de fire hjørnene for hånd.');return false}
   S.quad=a.quad;rectify();
   const q=` Skala ${f2(S.scale||0,4)} mm/px fra rammen.`+(S.autoSq&&S.scale?` Kontroll mot firkanten: ${f2((S.autoSq.s/S.scale-1)*100,1)} % (usikkerhet ±${f2(S.autoSq.u*100,1)} %).`:'');
   msg(`Automatisk: ramma funnet (treff ${Math.round(a.conf*100)} %), bildet rettet opp.${q} Kontroller at ramma ligger riktig, dra så et rektangel rundt gruppa. «Angre oppretting» hvis ramma ble feil.`);
@@ -2214,7 +2226,7 @@ async function saveMeasured(){
       const put=async(f,b)=>{const h=await sub.getFileHandle(f,{create:true}),w=await h.createWritable();await w.write(b);await w.close()};
       await put('maalt.png',ann);
       await put('bilde.png',await toBlob(S.img));
-      await put('data.json',JSON.stringify({program:'Nidaros CTC v3.28',navn:name,tidspunkt:new Date().toISOString(),avstand_m:+$('dist').value,kulediameter_mm:+$('dia').value,skala_mm_per_piksel:S.scale,
+      await put('data.json',JSON.stringify({program:'Nidaros CTC v3.30',navn:name,tidspunkt:new Date().toISOString(),avstand_m:+$('dist').value,kulediameter_mm:+$('dia').value,skala_mm_per_piksel:S.scale,
         ctc_mm:r&&r.g?r.g.ctc:null,straff_antall:r?r.pen:null,straff_mm:r?r.penMm:null,resultat_mm:r&&r.g?r.official:null,skudd_utenfor_ramma_manuelt:r?r.miss:0,
         hull_piksler:S.holes.map(h=>({x:+h.x.toFixed(1),y:+h.y.toFixed(1)})),
         ...resultatForJson(r)},null,2));
