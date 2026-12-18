@@ -26,7 +26,7 @@ input[type=number]{width:56px;font-size:14px;background:#0c1116;color:var(--fg);
 <label class="btn">Bilde<input id="file" type="file" accept="image/*" hidden></label>
 <button id="tglRing">Ringer</button><button id="tglHelp">Hjelp</button></header>
 <div id="info"><b id="mode"></b> <span id="stat">· velg bilde av norsk 100 m-skive</span></div>
-<div id="stage"><canvas id="cv"></canvas><button id="tglSug" style="display:none;position:absolute;left:6px;top:6px;min-height:30px;padding:2px 8px;font-size:12px;opacity:.9">Forslag</button></div>
+<div id="stage"><canvas id="cv"></canvas><button id="tglSug" style="display:none;position:absolute;left:6px;top:6px;min-height:30px;padding:2px 8px;font-size:12px;opacity:.9">Forslag</button><button id="tglMask" style="display:none;position:absolute;left:72px;top:6px;min-height:30px;padding:2px 8px;font-size:12px;opacity:.9">Maske</button></div>
 <div class="row"><button id="b1">Hull 1</button><button id="b2">Hull 2</button><button id="bpan" class="on">Flytt bilde</button>
 <label>Kal <input id="dia" type="number" value="6.17" step="0.01" min="1"></label>
 <button id="fit" title="Tilpass visning">⤢</button></div>
@@ -143,7 +143,7 @@ function homFit(ringPts,radii,c,phi,q,s0){const p0=[Math.cos(phi)/s0,-q*Math.sin
 function inv3(m){const [a,b,c,d,e,f,g,h,i]=m,A=e*i-f*h,B=-(d*i-f*g),C=d*h-e*g,det=a*A+b*B+c*C;if(Math.abs(det)<1e-30)return null;return [A/det,-(b*i-c*h)/det,(b*f-c*e)/det,B/det,(a*i-c*g)/det,-(a*f-c*d)/det,C/det,-(a*h-b*g)/det,(a*e-b*d)/det]}
 /* =================== App =================== */
 const $=id=>document.getElementById(id);
-const S={img:null,work:null,w:0,h:0,res:null,H:null,rect:null,rw:0,rh:0,ps:0.06,aps:0.06,X0:-36,Y0:-40,WM:72,HM:80,fullRes:true,mk:[null,null],act:null,help:false,sug:false,view:{k:1,ox:0,oy:0},showRing:true,msg:''};
+const S={img:null,work:null,w:0,h:0,res:null,H:null,rect:null,rw:0,rh:0,ps:0.06,aps:0.06,X0:-36,Y0:-40,WM:72,HM:80,fullRes:true,mk:[null,null],act:null,help:false,sug:false,maskOn:false,view:{k:1,ox:0,oy:0},showRing:true,msg:''};
 const MM_PER_MOA_100=29.089;
 function setInfo(t,cls){const e=$('stat');e.textContent=t?'· '+t:'';e.className=cls||''}
 async function loadFromImage(img){
@@ -179,7 +179,7 @@ async function buildRect(opt){opt=opt||{};const t0=performance.now(),NW=S.img.na
     const x0=px|0,y0=py|0,fx=px-x0,fy=py-y0,a=4*(y0*SW+x0),w00=(1-fx)*(1-fy),w10=fx*(1-fy),w01=(1-fx)*fy,w11=fx*fy;
     o[k]=src[a]*w00+src[a+4]*w10+src[a+4*SW]*w01+src[a+4*SW+4]*w11;o[k+1]=src[a+1]*w00+src[a+5]*w10+src[a+4*SW+1]*w01+src[a+4*SW+5]*w11;o[k+2]=src[a+2]*w00+src[a+6]*w10+src[a+4*SW+2]*w01+src[a+4*SW+6]*w11;o[k+3]=255}}
   x.putImageData(out,0,0);S.rect=c;S.rw=W;S.rh=Hh;S.ps=ps;
-  const aw=Math.ceil(S.WM/S.aps),ah=Math.ceil(S.HM/S.aps),ac=document.createElement('canvas');ac.width=aw;ac.height=ah;const ax=ac.getContext('2d',{willReadFrequently:true});ax.imageSmoothingEnabled=true;ax.imageSmoothingQuality='high';ax.drawImage(c,0,0,aw,ah);S.ana=ac;S.aw=aw;S.ah=ah;S._g=null;S._rgb=null;S._mk=null;S._hc=null;
+  const aw=Math.ceil(S.WM/S.aps),ah=Math.ceil(S.HM/S.aps),ac=document.createElement('canvas');ac.width=aw;ac.height=ah;const ax=ac.getContext('2d',{willReadFrequently:true});ax.imageSmoothingEnabled=true;ax.imageSmoothingQuality='high';ax.drawImage(c,0,0,aw,ah);S.ana=ac;S.aw=aw;S.ah=ah;S._g=null;S._rgb=null;S._mk=null;S._hc=null;S._ah=null;
   S.build={ms:performance.now()-t0,ps,rectMP:W*Hh/1e6,srcMP:SW*SH/1e6,srcScale:fs,nativeMmPx:mmPerSrcPx,workF:S.w/NW,fromWork:!!opt.fromWork,
     memEstMB:((SW*SH*4)+(W*Hh*4)*2+(aw*ah*4)*3)/1e6};
   return S.build}
@@ -252,20 +252,90 @@ function holeMask(x,y,dia){const R=(dia||+$('dia').value||6.17)/2,ps=S.aps,ds=3,
   out.edges=edges;out.nEdgeClean=edges.filter(e=>e.clean).length;return out}
 function maskFor(){if(!S.help||S.act==null||!S.mk[S.act]||!S.rect)return null;const m=S.mk[S.act],dia=+$('dia').value||6.17,key=m.x.toFixed(2)+':'+m.y.toFixed(2)+':'+dia+':'+S.aw;
   if(!S._mk||S._mk.key!==key)S._mk={key,m:holeMask(m.x,m.y,dia)};return S._mk.m}
-function drawMask(){const mk=maskFor();if(!mk||!mk.edges)return;cx.save();cx.lineWidth=0.7*S.dpr;cx.strokeStyle='rgba(0,0,0,.7)';
-  for(const e of mk.edges){if(e.clean)continue;const [a,b]=toScr(e.x,e.y);cx.fillStyle='rgba(170,176,184,.9)';cx.beginPath();cx.arc(a,b,1.1*S.dpr,0,7);cx.fill()}
-  for(const e of mk.edges){if(!e.clean)continue;const [a,b]=toScr(e.x,e.y);cx.fillStyle='#ffd600';cx.beginPath();cx.arc(a,b,1.7*S.dpr,0,7);cx.fill();cx.stroke()}
-  cx.restore()}
+function drawMask(){if(!S.maskOn)return;const mk=maskFor();if(!mk||!mk.cv)return;cx.save();cx.imageSmoothingEnabled=false;const k=S.view.k*S.aps;
+  cx.drawImage(mk.cv,S.view.ox+(S.X0+mk.x0*S.aps)*S.view.k,S.view.oy+(S.Y0+mk.y0*S.aps)*S.view.k,mk.cw*mk.ds*k,mk.ch*mk.ds*k);cx.restore()}
+/* ===== v9: kantbue og sektorer – port av hovedappens snapOnce/kantbue (35-hullfinning.js), i det rettede mm-rommet =====
+   Samme logikk: skademaske V (1 = skade/innside, −1 = papir utenfor, 0 = nøytral: svart <45 utvidet 2 celler, trykte ringer), kantceller (V=1 med nabo −1) i båndet 0,7–1,3·A rundt senteret
+   (A = 0,93·R = fast kulekantradius), bare FRIE seksjoner (3 celler utover er rent papir), rifter (> 1,04 R) og innoverpresset papir (< 0,80 R) utelukkes, vektet iterativ sirkeltilpasning
+   (vekt 1/(0,05A+|d−A|), 20 iterasjoner × 4 pass), 8 forskjøvne startpunkter + konsensus, dekning i 10°-seksjoner, inlier-antall (±8 % av A).
+   Forskjeller fra hovedappen: starter i markørens posisjon (ingen platåsøk); trykte ringer kommer fra kjent geometri i stedet for ringBands-RANSAC; svart firkant = g<0,45·P i firkantområdet. */
+const ARC_A=0.93,ARC_INNER=0.80,ARC_RIFT=1.04;
+function cellsAt(x,y,dia,wnF){const R=(dia||+$('dia').value||6.17)/2,aps=S.aps,Rpx=R/aps,ds=Math.max(1,Math.round(Rpx/28)),Wn=Math.ceil(Rpx*wnF),rx=(x-S.X0)/aps,ry=(y-S.Y0)/aps,
+  x0=Math.max(0,Math.round(rx-Wn)),y0=Math.max(0,Math.round(ry-Wn)),x1=Math.min(S.aw,Math.round(rx+Wn)),y1=Math.min(S.ah,Math.round(ry+Wn)),w=x1-x0,h=y1-y0;
+  if(w<12||h<12||Rpx<3)return null;const D=S.ana.getContext('2d').getImageData(x0,y0,w,h).data,cw=Math.ceil(w/ds),ch=Math.ceil(h/ds),N=cw*ch,cr=new Float32Array(N),cg=new Float32Array(N),cb=new Float32Array(N),cnt=new Uint16Array(N),g=new Float32Array(N);
+  for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){const i=(yy*w+xx)*4,j=((yy/ds)|0)*cw+((xx/ds)|0);cr[j]+=D[i];cg[j]+=D[i+1];cb[j]+=D[i+2];cnt[j]++}
+  for(let j=0;j<N;j++){const n=cnt[j]||1;cr[j]/=n;cg[j]/=n;cb[j]/=n;g[j]=0.299*cr[j]+0.587*cg[j]+0.114*cb[j]}
+  const srt=Float32Array.from(g).sort(),P=srt[Math.floor(N*0.9)];if(P<110)return {fail:'mørkt'};
+  const lim=srt[Math.floor(N*0.7)];let pr=0,pg=0,pb=0,pn=0;for(let j=0;j<N;j++)if(g[j]>=lim){pr+=cr[j];pg+=cg[j];pb+=cb[j];pn++}pr/=pn;pg/=pn;pb/=pn;
+  const pchr=Math.max(pr,pg,pb)-Math.min(pr,pg,pb),B=new Uint8Array(N);
+  for(let j=0;j<N;j++)B[j]=((Math.abs(cr[j]-pr)+Math.abs(cg[j]-pg)+Math.abs(cb[j]-pb))>75||(Math.max(cr[j],cg[j],cb[j])-Math.min(cr[j],cg[j],cb[j])-pchr)>45)?1:0;
+  const out=new Uint8Array(N),st=[],push=j=>{if(!B[j]&&!out[j]){out[j]=1;st.push(j)}};
+  for(let xx=0;xx<cw;xx++){push(xx);push((ch-1)*cw+xx)}for(let yy=0;yy<ch;yy++){push(yy*cw);push(yy*cw+cw-1)}
+  while(st.length){const j=st.pop(),xx=j%cw,yy=(j/cw)|0;if(xx>0)push(j-1);if(xx<cw-1)push(j+1);if(yy>0)push(j-cw);if(yy<ch-1)push(j+cw)}
+  let neu=new Uint8Array(N);for(let j=0;j<N;j++)if(g[j]<45)neu[j]=1;
+  for(let it=0;it<2;it++){const a=neu.slice();for(let yy=1;yy<ch-1;yy++)for(let xx=1;xx<cw-1;xx++){const j=yy*cw+xx;if(!a[j]&&(a[j-1]||a[j+1]||a[j-cw]||a[j+cw]))neu[j]=1}}
+  for(let yy=0;yy<ch;yy++)for(let xx=0;xx<cw;xx++){const mx=S.X0+(x0+(xx+0.5)*ds)*aps,my=S.Y0+(y0+(yy+0.5)*ds)*aps,rr=Math.hypot(mx,my),j=yy*cw+xx;
+    for(const q of NOM)if(Math.abs(rr-q/2)<0.9){neu[j]=1;break}
+    if(Math.abs(mx)<14&&my>-45&&my<-16&&g[j]<0.45*P)neu[j]=1}
+  const Rc=Rpx/ds,RS=1.45*Rc,qx=(rx-x0)/ds-0.5,qy=(ry-y0)/ds-0.5,V=new Int8Array(N);
+  for(let yy=0;yy<ch;yy++)for(let xx=0;xx<cw;xx++){const j=yy*cw+xx;V[j]=(neu[j]||Math.hypot(xx-qx,yy-qy)>RS)?0:(out[j]?-1:1)}
+  return {V,neu,B,cw,ch,ds,x0,y0,Rc,qx,qy,R,P}}
+const cellMm=(C,xx,yy)=>[S.X0+(C.x0+(xx+0.5)*C.ds)*S.aps,S.Y0+(C.y0+(yy+0.5)*C.ds)*S.aps];
+function collect(C,ax,ay){const {V,neu,B,cw,ch,Rc}=C,A=ARC_A*Rc,lo=0.7*A,hi=1.3*A,hiR=ARC_RIFT*Rc,loR=ARC_INNER*Rc,e=[],xr=[],rf=[],ri=[];
+  const clean=(x,y,ux,uy)=>{for(let k=1;k<=3;k++){const X2=Math.round(x+ux*k),Y2=Math.round(y+uy*k);if(X2<0||Y2<0||X2>=cw||Y2>=ch)return false;const jj=Y2*cw+X2;if(neu[jj]||B[jj])return false}return true};
+  for(let y=1;y<ch-1;y++)for(let x=1;x<cw-1;x++){const j=y*cw+x;if(V[j]===1&&(V[j-1]===-1||V[j+1]===-1||V[j-cw]===-1||V[j+cw]===-1)){const dx=x-ax,dy=y-ay,dd=Math.hypot(dx,dy);
+    if(dd>=lo&&dd<=hi){if(!clean(x,y,dx/dd,dy/dd))xr.push([x,y]);else if(dd>hiR)rf.push([x,y]);else if(dd<loR)ri.push([x,y]);else e.push([x,y])}}}
+  return {e,xr,rf,ri}}
+function arcFitCells(C,bx,by){const Rc=C.Rc,A=ARC_A*Rc;
+  const fit=(c0x,c0y)=>{let fx=c0x,fy=c0y,col=null;
+    for(let pass=0;pass<4;pass++){col=collect(C,fx,fy);const ax=fx,ay=fy;if(col.e.length<8)break;
+      for(let it=0;it<20;it++){let sx=0,sy=0,sw=0;for(const [px,py] of col.e){const dx=px-fx,dy=py-fy,dd=Math.hypot(dx,dy)||1e-6,wt=1/(0.05*A+Math.abs(dd-A));sx+=wt*(px-A*dx/dd);sy+=wt*(py-A*dy/dd);sw+=wt}fx=sx/sw;fy=sy/sw}
+      if(Math.hypot(fx-ax,fy-ay)<0.03*Rc)break}
+    let inl=0;if(col)for(const [px,py] of col.e)if(Math.abs(Math.hypot(px-fx,py-fy)-A)<0.08*A)inl++;return {x:fx,y:fy,inl,col}};
+  let best=fit(bx,by);const fits=[best];
+  for(const [ux,uy] of [[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]]){const f=fit(bx+ux*0.3*Rc,by+uy*0.3*Rc);fits.push(f);if(f.inl>best.inl+1)best=f}
+  let sw=0,sx=0,sy=0;const th=0.8*best.inl;for(const f of fits){const w=Math.max(0,f.inl-th);if(w>0&&Math.hypot(f.x-best.x,f.y-best.y)<0.35*Rc){sw+=w;sx+=w*f.x;sy+=w*f.y}}
+  const cx0=sw>0?sx/sw:best.x,cy0=sw>0?sy/sw:best.y,E=best.col?best.col.e:[];let cov=0;
+  if(E.length>=8){const sec=new Uint8Array(36);for(const [px,py] of E)sec[Math.floor(((Math.atan2(py-cy0,px-cx0)+Math.PI)/(2*Math.PI))*36)%36]=1;cov=sec.reduce((u,v)=>u+v,0)*10}
+  return {x:cx0,y:cy0,cov,inl:best.inl,nE:E.length,E,col:best.col}}
+/* sektorer langs den AKTIVE ringen (markørens posisjon), 12 × 30°: signert avvik kant − A (+ = kant utenfor ringens kantradius, − = innenfor), median over frie kantpunkter; pålitelig sektor = ≥ 4 frie kantpunkter */
+function sectorsAt(x,y,dia,wide){const C0=S.ana?cellsAt(x,y,dia,wide?2.3:1.5):null,sec=Array.from({length:12},()=>({d:[]}));
+  if(C0&&!C0.fail){const col=collect(C0,C0.qx,C0.qy),A=ARC_A*C0.Rc,cm=C0.ds*S.aps;for(const [px,py] of col.e){const dx=px-C0.qx,dy=py-C0.qy,k=Math.floor(((Math.atan2(dy,dx)+Math.PI)/(2*Math.PI))*12)%12;sec[k].d.push((Math.hypot(dx,dy)-A)*cm)}}
+  const sectors=sec.map((q,k)=>{const n=q.d.length;if(n<4)return {k,n,rel:false};const s2=q.d.slice().sort((a,b)=>a-b);return {k,n,rel:true,d:s2[n>>1]}}); // k=0: vinkel −180…−150° (y ned)
+  const rel=sectors.filter(q=>q.rel);let hint=null,med=null;
+  if(rel.length)med=rel.map(q=>Math.abs(q.d)).sort((a,b)=>a-b)[rel.length>>1];
+  if(rel.length>=3){ // robust (Tukey) tilpasning d_k = sx·cosθ + sy·sinθ + c  → flytt markøren (sx,sy)
+    const th=q=>-Math.PI+(q.k+0.5)/12*2*Math.PI;let p=[0,0,0],w=rel.map(()=>1);
+    for(let it=0;it<12;it++){const M=[[0,0,0],[0,0,0],[0,0,0]],b=[0,0,0];rel.forEach((q,i)=>{const u=[Math.cos(th(q)),Math.sin(th(q)),1];for(let a=0;a<3;a++){for(let c=0;c<3;c++)M[a][c]+=w[i]*u[a]*u[c];b[a]+=w[i]*u[a]*q.d}});
+      for(let a=0;a<3;a++)M[a][a]+=1e-6;const sol=solve(M,b);if(!sol)break;p=[sol[0],sol[1],sol[2]];
+      const res=rel.map(q=>q.d-(p[0]*Math.cos(th(q))+p[1]*Math.sin(th(q))+p[2])),ms=res.map(Math.abs).sort((a,b)=>a-b)[res.length>>1]||0.01,c=4.685*Math.max(1.4826*ms,0.03);w=res.map(v=>Math.abs(v)<c?(1-(v/c)**2)**2:0)}
+    hint={x:p[0],y:p[1],mm:Math.hypot(p[0],p[1])}}
+  return {sectors,nSec:rel.length,medAbs:med,hint}}
+/* snapPoint-aktig gjentakelse: ny tilpasning fra forrige resultat (≤3 runder, maks 0,5 R fra start), og utvidet utsnitt (2,3 R) for åpne/revne hull der innsiden regnes som papir */
+function arcAnalysis(x,y,dia){const R=(dia||+$('dia').value||6.17)/2;if(!S.ana)return {ok:false,why:'ingen bilde',sectors:[],nSec:0};
+  const tryW=wnF=>{let C=cellsAt(x,y,dia,wnF);if(!C)return null;if(C.fail)return {fail:C.fail};let f=arcFitCells(C,C.qx,C.qy);
+    if(f.nE>=8){let [mx,my]=cellMm(C,f.x,f.y);for(let it=0;it<3;it++){if(Math.hypot(mx-x,my-y)>0.5*R)break;const C2=cellsAt(mx,my,dia,wnF);if(!C2||C2.fail)break;const f2=arcFitCells(C2,C2.qx,C2.qy);if(f2.nE<8)break;const [m2x,m2y]=cellMm(C2,f2.x,f2.y);
+        if(Math.hypot(m2x-x,m2y-y)>0.5*R)break;const mv=Math.hypot(m2x-mx,m2y-my);C=C2;f=f2;mx=m2x;my=m2y;if(mv<0.02*R)break}}
+    const [fx,fy]=cellMm(C,f.x,f.y);return {C,f,fx,fy}};
+  let r=tryW(1.5),wide=false;const good=q=>q&&q.f&&q.f.nE>=8&&q.f.cov>=90;if(!good(r)){const r2=tryW(2.3);if(good(r2)){r=r2;wide=true}}
+  if(!r||!r.f)return {ok:false,why:r&&r.fail?'for mørkt utsnitt':'ingen kant',sectors:[],nSec:0};
+  const move=Math.hypot(r.fx-x,r.fy-y),valid=r.f.cov>=100&&r.f.inl>=12&&move<0.5*R;
+  const SE=sectorsAt(x,y,dia,wide),{sectors,nSec,medAbs,hint}=SE;
+  return {ok:true,valid,wide,cov:r.f.cov,inl:r.f.inl,nE:r.f.nE,fit:{x:r.fx,y:r.fy},move,sectors,nSec,medAbs,hint}}
 let helpTimer=null;
-function drawHelp(){if(!S.help||S.act==null||!S.mk[S.act]||!S.rect)return;const m=S.mk[S.act],dia=+$('dia').value||6.17,w=fitDetail(m.x,m.y,dia);let sum=0;for(const v of w)sum+=v;
-  const cur=100*sum/FIT_N,key=S.act+':'+m.x.toFixed(2)+':'+m.y.toFixed(2);
-  if(!S._hc||S._hc.key!==key){S._hc={key,res:S._hc&&S._hc.key.split(':')[0]==String(S.act)?S._hc.res:null,stale:true};clearTimeout(helpTimer);helpTimer=setTimeout(()=>{const mm=S.mk[S.act];if(!mm)return;S._hc={key:S.act+':'+mm.x.toFixed(2)+':'+mm.y.toFixed(2),res:fitBest(mm.x,mm.y),stale:false};draw()},140)}
-  const hc=S._hc&&!S._hc.stale&&S._hc.res,best=hc&&hc.best;
-  if(S.sug&&best&&best.d>0.15){const [a,b]=toScr(best.x,best.y);cx.save();cx.setLineDash([6*S.dpr,5*S.dpr]);cx.strokeStyle='rgba(255,255,255,.85)';cx.lineWidth=1.5*S.dpr;cx.beginPath();cx.arc(a,b,dia/2*S.view.k,0,7);cx.stroke();cx.restore()}
-  const col=cur>=60?'#2fbf71':cur>=35?'#e0a526':'#e5484d',dx=best?best.x-m.x:0,dy=best?best.y-m.y:0,ar=['→','↘','↓','↙','←','↖','↑','↗'][((Math.round(Math.atan2(dy,dx)/(Math.PI/4))%8)+8)%8];
-  const t1='Passform '+cur.toFixed(0)+' %',t2=!hc?'forslag …':best&&best.d>0.15?'forslag '+fmt(best.d,1)+' mm '+ar:'ingen bedre posisjon',t3='eksperimentell · gul = kantpunkter';
-  cx.font=(13*S.dpr)+'px sans-serif';const wd=Math.max(...[t1,t2,t3].map(t=>cx.measureText(t).width))+16*S.dpr,x0=cv.width-wd-6*S.dpr;
-  cx.fillStyle='rgba(0,0,0,.62)';cx.fillRect(x0,6*S.dpr,wd,54*S.dpr);cx.fillStyle=col;cx.fillText(t1,x0+8*S.dpr,22*S.dpr);cx.fillStyle='#fff';cx.fillText(t2,x0+8*S.dpr,40*S.dpr);cx.fillStyle='#93a1ad';cx.fillText(t3,x0+8*S.dpr,55*S.dpr)}
+const ARROWS=['→','↘','↓','↙','←','↖','↑','↗'],arrowFor=(dx,dy)=>ARROWS[((Math.round(Math.atan2(dy,dx)/(Math.PI/4))%8)+8)%8];
+function drawHelp(){if(!S.help||S.act==null||!S.mk[S.act]||!S.rect||!S.ana)return;const m=S.mk[S.act],dia=+$('dia').value||6.17,R=dia/2,key=S.act+':'+m.x.toFixed(2)+':'+m.y.toFixed(2)+':'+dia;
+  if(!S._ah||S._ah.key!==key){S._ah={key,light:sectorsAt(m.x,m.y,dia,false),heavy:null};clearTimeout(helpTimer);
+    helpTimer=setTimeout(()=>{const q=S.mk[S.act];if(!q||!S._ah||S._ah.key!==key)return;S._ah.heavy=arcAnalysis(q.x,q.y,dia);draw()},140)}
+  const H=S._ah.heavy,res=H&&H.ok?H:null,SE=res||S._ah.light; // utsatt analyse (kantbue, evt. utvidet utsnitt) overstyrer den lette når den er ferdig
+  if(SE&&SE.sectors){const [a,b]=toScr(m.x,m.y),rr=R*S.view.k+4*S.dpr;cx.save();cx.lineCap='butt';cx.lineWidth=5*S.dpr;
+    for(const q of SE.sectors){if(!q.rel)continue;const t0=-Math.PI+q.k/12*2*Math.PI,t1=t0+Math.PI/6,ad=Math.abs(q.d);cx.strokeStyle=ad<=0.15?'#2fe07a':ad<=0.30?'#ffd600':'#ff3b30';cx.beginPath();cx.arc(a,b,rr,t0+0.02,t1-0.02);cx.stroke()}cx.restore()}
+  if(S.sug&&res&&res.valid){const [a,b]=toScr(res.fit.x,res.fit.y);cx.save();cx.setLineDash([6*S.dpr,5*S.dpr]);cx.strokeStyle='rgba(255,255,255,.85)';cx.lineWidth=1.5*S.dpr;cx.beginPath();cx.arc(a,b,R*S.view.k,0,7);cx.stroke();cx.restore()}
+  const t1=`${SE.nSec}/12 sektorer`+(SE.medAbs!=null?` · ±${fmt(SE.medAbs,1)} mm`:''),
+    t2=SE.hint?`sektorer: flytt ${fmt(SE.hint.mm,1)} mm ${arrowFor(SE.hint.x,SE.hint.y)}`:'sektorer: for få',
+    t3=!H?'kantbue: beregner …':res&&res.valid?`kantbue: ${fmt(res.move,1)} mm ${arrowFor(res.fit.x-m.x,res.fit.y-m.y)} (${res.cov}°, ${res.inl} pkt)`:'kantbue: for lite ren kant – sett for hånd',t4='eksperimentell';
+  cx.font=(13*S.dpr)+'px sans-serif';const L=[t1,t2,t3,t4],wd=Math.max(...L.map(t=>cx.measureText(t).width))+16*S.dpr,x0=cv.width-wd-6*S.dpr;
+  cx.fillStyle='rgba(0,0,0,.62)';cx.fillRect(x0,6*S.dpr,wd,72*S.dpr);L.forEach((t,i)=>{cx.fillStyle=i===3?'#93a1ad':i===2&&!(res&&res.valid)&&H?'#e0a526':'#fff';cx.fillText(t,x0+8*S.dpr,(22+i*16)*S.dpr)})}
 function result(){const a=S.mk[0],b=S.mk[1];if(!a||!b||!S.res||!S.res.ok)return null;const ctc=Math.hypot(a.x-b.x,a.y-b.y),moa=ctc/MM_PER_MOA_100,us=0.01*ctc,up=0.4,u=Math.hypot(us,up);return {ctc,moa,u,us,up}}
 const fmt=(v,d)=>v.toFixed(d).replace('.',',');
 function report(){const e=$('res'),r=result();if(!S.res||!S.res.ok){e.textContent='Ingen skala.';return}
@@ -303,9 +373,10 @@ function updateMode(){let t;
 function setAct(i){g=null;S.act=i;updateMode();draw()}
 $('res').onclick=()=>$('res').classList.toggle('open');$('b1').onclick=()=>setAct(S.act===0?null:0);$('b2').onclick=()=>setAct(S.act===1?null:1);$('bpan').onclick=()=>setAct(null);$('fit').onclick=()=>{fitView();draw()};$('dia').oninput=draw;
 $('tglRing').onclick=()=>{S.showRing=!S.showRing;draw()};
-$('tglHelp').onclick=()=>{S.help=!S.help;$('tglHelp').classList.toggle('on',S.help);$('tglSug').style.display=S.help?'block':'none';draw()};
+$('tglHelp').onclick=()=>{S.help=!S.help;$('tglHelp').classList.toggle('on',S.help);$('tglSug').style.display=S.help?'block':'none';$('tglMask').style.display=S.help?'block':'none';draw()};
+$('tglMask').onclick=()=>{S.maskOn=!S.maskOn;$('tglMask').classList.toggle('on',S.maskOn);draw()};
 $('tglSug').onclick=()=>{S.sug=!S.sug;$('tglSug').classList.toggle('on',S.sug);draw()};
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>loadFromImage(img);img.src=URL.createObjectURL(f)};
 window.addEventListener('resize',resize);window.addEventListener('orientationchange',()=>setTimeout(resize,200));if(window.ResizeObserver)new ResizeObserver(resize).observe($('stage'));if(window.visualViewport)visualViewport.addEventListener('resize',resize);resize();
-updateMode();window.NCM={rebuild:async o=>{const r=await buildRect(o);draw();return r},S,fitScore,fitBest,fitDetail,drawHelp,holeMask,setAct,loadFromImage,placeMarker,result,detectRings,identify,homFit,setAct,resize,fitView,draw};
+updateMode();window.NCM={arcAnalysis,sectorsAt,cellsAt,rebuild:async o=>{const r=await buildRect(o);draw();return r},S,fitScore,fitBest,fitDetail,drawHelp,holeMask,setAct,loadFromImage,placeMarker,result,detectRings,identify,homFit,setAct,resize,fitView,draw};
 </script></body></html>
