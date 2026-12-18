@@ -4,7 +4,9 @@
 <title>Nidaros CTC mobil – prototype</title>
 <style>
 :root{--bg:#10151a;--fg:#e8eef2;--mut:#93a1ad;--acc:#2f9e63;--warn:#e0a526;--bad:#e5484d;--card:#1a222a}
-*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif;overscroll-behavior:none}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input{-webkit-user-select:text;user-select:text}
+body,#app,#stage,#cv{touch-action:none}button,label.btn{touch-action:manipulation}html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif;overscroll-behavior:none}
 #app{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:640px;margin:0 auto}
 header{padding:4px 8px;display:flex;gap:6px;align-items:center;flex-wrap:nowrap}
 header b{font-size:14px;white-space:nowrap}.tag{background:#d32f2f;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px}
@@ -12,7 +14,6 @@ button,label.btn{background:var(--card);color:var(--fg);border:1px solid #33414d
 button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 #stage{position:relative;flex:1 1 auto;min-height:55dvh;min-height:55vh;background:#000;touch-action:none;overflow:hidden}
 #cv{position:absolute;left:0;top:0;display:block;touch-action:none}
-#loupe{position:absolute;left:6px;top:6px;width:96px;height:96px;border:2px solid #fff;border-radius:50%;background:#000;display:none;pointer-events:none}
 #info{padding:3px 8px;background:var(--card);font-size:12px;line-height:1.25;color:var(--mut);max-height:3.9em;overflow:hidden}
 #info b{color:#ffd400}#res{padding:4px 8px;background:var(--card);border-top:1px solid #2a3540;font-size:12px}
 #res .sm{display:block;max-height:2.6em;overflow:hidden;line-height:1.3}#res.open .sm{max-height:none}
@@ -25,7 +26,7 @@ input[type=number]{width:56px;font-size:14px;background:#0c1116;color:var(--fg);
 <label class="btn">Ta/velg bilde<input id="file" type="file" accept="image/*" capture="environment" hidden></label>
 <button id="tglRing">Ringer</button></header>
 <div id="info"><b id="mode"></b> <span id="stat">Velg et nærbilde av en norsk 100 m-skive (ringer og firkant; ramma trengs ikke).</span></div>
-<div id="stage"><canvas id="cv"></canvas><canvas id="loupe" width="264" height="264"></canvas></div>
+<div id="stage"><canvas id="cv"></canvas></div>
 <div class="row"><button id="b1">Hull 1</button><button id="b2">Hull 2</button><button id="bpan" class="on">Flytt bilde</button>
 <label>Kal <input id="dia" type="number" value="6.17" step="0.01" min="1"></label>
 <button id="fit" title="Tilpass visning">⤢</button></div>
@@ -142,7 +143,7 @@ function homFit(ringPts,radii,c,phi,q,s0){const p0=[Math.cos(phi)/s0,-q*Math.sin
 function inv3(m){const [a,b,c,d,e,f,g,h,i]=m,A=e*i-f*h,B=-(d*i-f*g),C=d*h-e*g,det=a*A+b*B+c*C;if(Math.abs(det)<1e-30)return null;return [A/det,-(b*i-c*h)/det,(b*f-c*e)/det,B/det,(a*i-c*g)/det,-(a*f-c*d)/det,C/det,-(a*h-b*g)/det,(a*e-b*d)/det]}
 /* =================== App =================== */
 const $=id=>document.getElementById(id);
-const S={img:null,work:null,w:0,h:0,res:null,H:null,rect:null,rw:0,rh:0,ps:0.06,X0:-45,Y0:-52,mk:[null,null],act:null,grab:false,view:{k:1,ox:0,oy:0},showRing:true,msg:''};
+const S={img:null,work:null,w:0,h:0,res:null,H:null,rect:null,rw:0,rh:0,ps:0.06,X0:-45,Y0:-52,mk:[null,null],act:null,view:{k:1,ox:0,oy:0},showRing:true,msg:''};
 const MM_PER_MOA_100=29.089;
 function setInfo(t,cls){const e=$('stat');e.textContent=t;e.className=cls||''}
 async function loadFromImage(img){
@@ -181,43 +182,41 @@ function draw(){const W=cv.width,H=cv.height;cx.setTransform(1,0,0,1,0,0);cx.fil
   if(S.res&&S.res.ok&&S.showRing){cx.strokeStyle=S.ringStyle||'rgba(60,200,255,.7)';cx.lineWidth=1.5*S.dpr;for(const r of NOM){const [a,b]=toScr(0,0);cx.beginPath();cx.arc(a,b,r/2*S.view.k,0,7);cx.stroke()}}
   const dia=+$('dia').value||6.17;S.mk.forEach((m,i)=>{if(!m)return;const [a,b]=toScr(m.x,m.y),r=dia/2*S.view.k;cx.lineWidth=2*S.dpr;cx.strokeStyle=i===S.act?'#ffd400':'#ff7a1a';cx.beginPath();cx.arc(a,b,r,0,7);cx.stroke();
     cx.beginPath();cx.moveTo(a-r*0.5,b);cx.lineTo(a+r*0.5,b);cx.moveTo(a,b-r*0.5);cx.lineTo(a,b+r*0.5);cx.stroke();cx.fillStyle=cx.strokeStyle;cx.font=(13*S.dpr)+'px sans-serif';cx.fillText(String(i+1),a+r+4,b-r)});
-  drawLoupe();report()}
-function drawLoupe(){const L=$('loupe'),m=S.mk[S.act];if(!m||!S.rect){L.style.display='none';return}L.style.display='block';const sxm=toScr(m.x,m.y)[0]/S.dpr;if(sxm<cv.width/S.dpr/2){L.style.left='auto';L.style.right='6px'}else{L.style.right='auto';L.style.left='6px'};const c=L.getContext('2d'),W=L.width;c.fillStyle='#000';c.fillRect(0,0,W,W);
-  const mm=12,px=mm/S.ps,sx=(m.x-S.X0)/S.ps-px/2,sy=(m.y-S.Y0)/S.ps-px/2;c.drawImage(S.rect,sx,sy,px,px,0,0,W,W);const dia=+$('dia').value||6.17,r=dia/2/mm*W;c.strokeStyle='#ffd400';c.lineWidth=2;c.beginPath();c.arc(W/2,W/2,r,0,7);c.stroke();c.beginPath();c.moveTo(W/2-6,W/2);c.lineTo(W/2+6,W/2);c.moveTo(W/2,W/2-6);c.lineTo(W/2,W/2+6);c.stroke()}
+  report()}
 function result(){const a=S.mk[0],b=S.mk[1];if(!a||!b||!S.res||!S.res.ok)return null;const ctc=Math.hypot(a.x-b.x,a.y-b.y),moa=ctc/MM_PER_MOA_100,us=0.01*ctc,up=0.4,u=Math.hypot(us,up);return {ctc,moa,u,us,up}}
 function report(){const e=$('res'),r=result();if(!S.res||!S.res.ok){e.textContent='Ingen skala.';return}
-  if(!r){e.innerHTML='<span class="sm"><b>Zoom inn på gruppa, velg Hull 1, trykk på hullet, hold på ringen og dra for å finjustere. Så Hull 2.</b> Ringen (kaliber) skal ligge innenfor ytterkanten av skadene (dommeren måler ytterkant til ytterkant minus kaliber). Trykk her for å utvide.</span>';return}
+  if(!r){e.innerHTML='<span class="sm"><b>Zoom inn på gruppa, velg Hull 1, trykk på hullet og dra hvor som helst for å justere. Så Hull 2.</b> Ringen (kaliber) skal ligge innenfor ytterkanten av skadene (dommeren måler ytterkant til ytterkant minus kaliber). Trykk her for å utvide.</span>';return}
   e.innerHTML=`<div class="big">CTC ${r.ctc.toFixed(2).replace('.',',')} mm · ${r.moa.toFixed(2).replace('.',',')} MOA (100 m)</div><small class="sm">Veiledende, ± ca. ${r.u.toFixed(2).replace('.',',')} mm: skala fra ringene (avvik mot ramme målt +0,7 %, n = 4) ± ${r.us.toFixed(2).replace('.',',')} mm og plassering av to hull ± ${r.up.toFixed(1).replace('.',',')} mm (antatt). Dommerne avgjør offisielt.${S.res.nRings<3?' <b class="warn">Bare '+S.res.nRings+' ringer: skalaen er usikker.</b>':''}</small>`}
-/* interaksjon (v3): modus = aktiv markør (0/1) eller ingen (null = flytt bilde). Aktiv markør: ett trykk plasserer, trykk-og-hold på ringen + dra
-   flytter ringen relativt (dempet), ett-fingers drag flytter aldri visningen. Ingen markør: ett-fingers drag panorerer, trykk gjør ingenting.
-   To fingre klyper/panorerer alltid. */
-const HOLD=300,DAMP=0.5,GRAB_CSS=40;
+/* interaksjon (v4): modus = aktiv markør (0/1) eller ingen (null = flytt bilde).
+   Aktiv markør: kort trykk plasserer markøren der man trykket; ett-fingers DRAG hvor som helst flytter markøren relativt (finger × DAMP),
+   visningen flyttes aldri av ett-fingers drag. Ingen markør: drag panorerer, trykk gjør ingenting. To fingre klyper/panorerer alltid. */
+const DAMP=0.5;          // dempingsfaktor: markøren flytter seg DAMP × fingerbevegelsen (endre her)
+const TAP_MAX_CSS=10;    // bevegelse under dette (css-px) = trykk, ellers drag
 const ptrs=new Map();let pinch=null,g=null;
-function cancelHold(){if(g){clearTimeout(g.timer);g=null}S.grab=false}
 function clampK(k){const m=Math.min(cv.width,cv.height);return Math.max(m/90,Math.min(m/6,k))}
-cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const x=e.offsetX*S.dpr,y=e.offsetY*S.dpr;ptrs.set(e.pointerId,{x,y,x0:x,y0:y,t0:performance.now(),ign:false});
-  if(ptrs.size>=2){cancelHold();for(const q of ptrs.values())q.ign=true;const [p,q]=[...ptrs.values()];pinch={d:Math.hypot(p.x-q.x,p.y-q.y),mx:(p.x+q.x)/2,my:(p.y+q.y)/2};draw();return}
-  if(S.act!=null&&S.res&&S.res.ok){g={id:e.pointerId,moved:false,timer:setTimeout(()=>{
-      if(!g||g.moved)return;const m=S.mk[S.act],p=ptrs.get(g.id);if(!m||!p)return;const s=toScr(m.x,m.y),rad=Math.max((+$('dia').value||6.17)/2*S.view.k*1.5,GRAB_CSS*S.dpr);
-      if(Math.hypot(p.x-s[0],p.y-s[1])<=rad){S.grab=true;if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}draw()}},HOLD)}}});
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const x=e.offsetX*S.dpr,y=e.offsetY*S.dpr;ptrs.set(e.pointerId,{x,y,x0:x,y0:y,ign:false});
+  if(ptrs.size>=2){g=null;for(const q of ptrs.values())q.ign=true;const [p,q]=[...ptrs.values()];pinch={d:Math.hypot(p.x-q.x,p.y-q.y),mx:(p.x+q.x)/2,my:(p.y+q.y)/2};return}
+  g={id:e.pointerId,moved:false}});
 cv.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;const nx=e.offsetX*S.dpr,ny=e.offsetY*S.dpr,dx=nx-p.x,dy=ny-p.y;p.x=nx;p.y=ny;
   if(ptrs.size>=2&&pinch){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2,k0=S.view.k,k1=clampK(k0*d/pinch.d),mmx=(pinch.mx-S.view.ox)/k0,mmy=(pinch.my-S.view.oy)/k0;
     S.view.k=k1;S.view.ox=mx-mmx*k1;S.view.oy=my-mmy*k1;pinch.d=d;pinch.mx=mx;pinch.my=my;draw();return}
-  if(ptrs.size!==1||p.ign)return;
+  if(ptrs.size!==1||p.ign||!g||g.id!==e.pointerId)return;
+  if(Math.hypot(p.x-p.x0,p.y-p.y0)>TAP_MAX_CSS*S.dpr)g.moved=true;
   if(S.act==null){S.view.ox+=dx;S.view.oy+=dy;draw()}
-  else if(g&&g.id===e.pointerId){if(S.grab){const m=S.mk[S.act];if(m){m.x+=dx/S.view.k*DAMP;m.y+=dy/S.view.k*DAMP;draw()}}else if(Math.hypot(p.x-p.x0,p.y-p.y0)>10*S.dpr){g.moved=true}}});
+  else{const m=S.mk[S.act];if(m){m.x+=dx/S.view.k*DAMP;m.y+=dy/S.view.k*DAMP;draw()}}});
 const up=e=>{const p=ptrs.get(e.pointerId);ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
-  if(p&&g&&g.id===e.pointerId){clearTimeout(g.timer);const dt=performance.now()-p.t0;
-    if(S.grab){S.grab=false;g=null;if(S.mk[0]&&S.mk[1])setAct(null);else draw();return} // slipp = ferdig; begge hull satt: ingen aktiv markør
-    if(e.type==='pointerup'&&!p.ign&&!g.moved&&dt<HOLD&&S.res&&S.res.ok&&S.act!=null){const [x,y]=toMm(p.x0,p.y0);placeMarker(S.act,x,y)}
-    g=null}};
+  if(p&&g&&g.id===e.pointerId){const was=g;g=null;
+    if(e.type==='pointerup'&&!p.ign&&!was.moved&&S.res&&S.res.ok&&S.act!=null){const [x,y]=toMm(p.x0,p.y0);placeMarker(S.act,x,y)}}};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+/* iOS: aldri tekstmarkering/forstørrelsesglass/callout */
+for(const t of ['selectstart','contextmenu','gesturestart','dragstart'])document.addEventListener(t,e=>{if(!(e.target&&e.target.tagName==='INPUT'))e.preventDefault()});
+for(const t of ['touchstart','touchmove'])$('stage').addEventListener(t,e=>{if(e.cancelable)e.preventDefault()},{passive:false});
 function placeMarker(i,x,y){S.mk[i]={x,y};updateMode();draw()}
 function updateMode(){let t;
   if(S.act==null)t='Flytt bilde: dra = panorer, klyp = zoom.';
-  else t=S.mk[S.act]?`Hull ${S.act+1}: hold på ringen og dra for å finjustere.`:`Hull ${S.act+1}: trykk i bildet for å plassere.`;
+  else t=`Hull ${S.act+1}: trykk for å plassere, dra hvor som helst for å justere.`;
   $('mode').textContent=t;$('b1').classList.toggle('on',S.act===0);$('b2').classList.toggle('on',S.act===1);$('bpan').classList.toggle('on',S.act==null)}
-function setAct(i){cancelHold();S.act=i;updateMode();draw()}
+function setAct(i){g=null;S.act=i;updateMode();draw()}
 $('res').onclick=()=>$('res').classList.toggle('open');$('b1').onclick=()=>setAct(S.act===0?null:0);$('b2').onclick=()=>setAct(S.act===1?null:1);$('bpan').onclick=()=>setAct(null);$('fit').onclick=()=>{fitView();draw()};$('dia').oninput=draw;
 $('tglRing').onclick=()=>{S.showRing=!S.showRing;draw()};
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>loadFromImage(img);img.src=URL.createObjectURL(f)};
