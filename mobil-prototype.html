@@ -240,11 +240,22 @@ function holeMask(x,y,dia){const R=(dia||+$('dia').value||6.17)/2,ps=S.aps,ds=3,
   const RS=Wn/ds,qx=(rx-x0)/ds-0.5,qy=(ry-y0)/ds-0.5,id=cvm.getContext('2d').createImageData(cw,ch);
   for(let yy=0;yy<ch;yy++)for(let xx=0;xx<cw;xx++){const j=yy*cw+xx;if(Math.hypot(xx-qx,yy-qy)>RS)continue;
     if(neu[j]){id.data[4*j+2]=255;id.data[4*j+3]=95;out.blue++}else if(!outside[j]){id.data[4*j]=255;id.data[4*j+3]=115;out.red++}}
-  cvm.getContext('2d').putImageData(id,0,0);out.ok=true;return out}
+  cvm.getContext('2d').putImageData(id,0,0);out.ok=true;
+  // kantpunkter (som kantbue-kandidatene i hovedappen): skadeceller som grenser til rent papir utenfor, innen båndet 0,7–1,3 × 0,93 R fra markøren.
+  // clean = papiret utenfor er rent (ikke ring/annen skade) → gule; ellers grå (ekskludert).
+  const Ac=0.93*R/(S.aps*ds),lo=0.7*Ac,hi=1.3*Ac,edges=[];
+  for(let yy=1;yy<ch-1;yy++)for(let xx=1;xx<cw-1;xx++){const j=yy*cw+xx;if(neu[j]||outside[j])continue;
+    const nb=[j-1,j+1,j-cw,j+cw];let isEdge=false;for(const n of nb)if(outside[n]&&!neu[n]){isEdge=true;break}if(!isEdge)continue;
+    const dx=xx-qx,dy=yy-qy,dd=Math.hypot(dx,dy);if(dd<lo||dd>hi)continue;
+    let clean=true;for(let k=1;k<=3;k++){const X2=Math.round(xx+dx/dd*k),Y2=Math.round(yy+dy/dd*k);if(X2<0||Y2<0||X2>=cw||Y2>=ch){clean=false;break}const jj=Y2*cw+X2;if(neu[jj]||B[jj]){clean=false;break}}
+    edges.push({x:S.X0+(x0+(xx+0.5)*ds)*S.aps,y:S.Y0+(y0+(yy+0.5)*ds)*S.aps,clean})}
+  out.edges=edges;out.nEdgeClean=edges.filter(e=>e.clean).length;return out}
 function maskFor(){if(!S.help||S.act==null||!S.mk[S.act]||!S.rect)return null;const m=S.mk[S.act],dia=+$('dia').value||6.17,key=m.x.toFixed(2)+':'+m.y.toFixed(2)+':'+dia+':'+S.aw;
   if(!S._mk||S._mk.key!==key)S._mk={key,m:holeMask(m.x,m.y,dia)};return S._mk.m}
-function drawMask(){const mk=maskFor();if(!mk||!mk.cv)return;cx.save();cx.imageSmoothingEnabled=false;const k=S.view.k*S.aps;
-  cx.drawImage(mk.cv,S.view.ox+(S.X0+mk.x0*S.aps)*S.view.k,S.view.oy+(S.Y0+mk.y0*S.aps)*S.view.k,mk.cw*mk.ds*k,mk.ch*mk.ds*k);cx.restore()}
+function drawMask(){const mk=maskFor();if(!mk||!mk.edges)return;cx.save();cx.lineWidth=0.7*S.dpr;cx.strokeStyle='rgba(0,0,0,.7)';
+  for(const e of mk.edges){if(e.clean)continue;const [a,b]=toScr(e.x,e.y);cx.fillStyle='rgba(170,176,184,.9)';cx.beginPath();cx.arc(a,b,1.1*S.dpr,0,7);cx.fill()}
+  for(const e of mk.edges){if(!e.clean)continue;const [a,b]=toScr(e.x,e.y);cx.fillStyle='#ffd600';cx.beginPath();cx.arc(a,b,1.7*S.dpr,0,7);cx.fill();cx.stroke()}
+  cx.restore()}
 let helpTimer=null;
 function drawHelp(){if(!S.help||S.act==null||!S.mk[S.act]||!S.rect)return;const m=S.mk[S.act],dia=+$('dia').value||6.17,w=fitDetail(m.x,m.y,dia);let sum=0;for(const v of w)sum+=v;
   const cur=100*sum/FIT_N,key=S.act+':'+m.x.toFixed(2)+':'+m.y.toFixed(2);
@@ -252,7 +263,7 @@ function drawHelp(){if(!S.help||S.act==null||!S.mk[S.act]||!S.rect)return;const 
   const hc=S._hc&&!S._hc.stale&&S._hc.res,best=hc&&hc.best;
   if(S.sug&&best&&best.d>0.15){const [a,b]=toScr(best.x,best.y);cx.save();cx.setLineDash([6*S.dpr,5*S.dpr]);cx.strokeStyle='rgba(255,255,255,.85)';cx.lineWidth=1.5*S.dpr;cx.beginPath();cx.arc(a,b,dia/2*S.view.k,0,7);cx.stroke();cx.restore()}
   const col=cur>=60?'#2fbf71':cur>=35?'#e0a526':'#e5484d',dx=best?best.x-m.x:0,dy=best?best.y-m.y:0,ar=['→','↘','↓','↙','←','↖','↑','↗'][((Math.round(Math.atan2(dy,dx)/(Math.PI/4))%8)+8)%8];
-  const t1='Passform '+cur.toFixed(0)+' %',t2=!hc?'forslag …':best&&best.d>0.15?'forslag '+fmt(best.d,1)+' mm '+ar:'ingen bedre posisjon',t3='eksperimentell · rød = skade, blå = ring';
+  const t1='Passform '+cur.toFixed(0)+' %',t2=!hc?'forslag …':best&&best.d>0.15?'forslag '+fmt(best.d,1)+' mm '+ar:'ingen bedre posisjon',t3='eksperimentell · gul = kantpunkter';
   cx.font=(13*S.dpr)+'px sans-serif';const wd=Math.max(...[t1,t2,t3].map(t=>cx.measureText(t).width))+16*S.dpr,x0=cv.width-wd-6*S.dpr;
   cx.fillStyle='rgba(0,0,0,.62)';cx.fillRect(x0,6*S.dpr,wd,54*S.dpr);cx.fillStyle=col;cx.fillText(t1,x0+8*S.dpr,22*S.dpr);cx.fillStyle='#fff';cx.fillText(t2,x0+8*S.dpr,40*S.dpr);cx.fillStyle='#93a1ad';cx.fillText(t3,x0+8*S.dpr,55*S.dpr)}
 function result(){const a=S.mk[0],b=S.mk[1];if(!a||!b||!S.res||!S.res.ok)return null;const ctc=Math.hypot(a.x-b.x,a.y-b.y),moa=ctc/MM_PER_MOA_100,us=0.01*ctc,up=0.4,u=Math.hypot(us,up);return {ctc,moa,u,us,up}}
