@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src blob: https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; connect-src 'self' data: blob: https://cdn.jsdelivr.net; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nidaros CTC v3.27</title>
+<title>Nidaros CTC v3.28</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font:14px/1.4 system-ui,Segoe UI,sans-serif;color:#1c1f24;background:#eef0f3;height:100vh;display:flex;flex-direction:column}
@@ -74,7 +74,7 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </head>
 <body>
 <header>
-  <h1 title="Gruppemåler for NBSK-stevner på Jonsvatnet">Nidaros CTC <small class="verlbl">v3.27</small></h1>
+  <h1 title="Gruppemåler for NBSK-stevner på Jonsvatnet">Nidaros CTC <small class="verlbl">v3.28</small></h1>
   <input type="file" id="file"> <!-- uten accept: iOS gråer ellers ut PDF/TIFF/HEIC i filvelgeren; typen sjekkes i loadImage -->
   <label id="pickl" for="file">📁 Velg bilde</label>
   <label id="camlbl">📷 Ta bilde<input type="file" id="filecam" accept="image/*" capture="environment"></label>
@@ -146,6 +146,8 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
       <label title="Rammens mål er litt ulike. Norsk: 91×122 mm (100 m), 178×178 mm (200 m). Svensk: 90×121,3 mm (100 m), 178×178 mm (200 m). Ytterkant til ytterkant.">Skivetype <select id="stype"><option value="norsk" selected>Norsk</option><option value="svensk">Svensk</option></select></label>
       <label>Avstand
         <select id="dist"><option value="100">100 m</option><option value="200" selected>200 m</option><option value="300">300 m</option><option value="500">500 m</option></select></label>
+      <div><button id="recal" type="button" disabled title="Angrer oppretting av bildet og kjører ramme, merkelapp, retting og skala på nytt med gjeldende skivetype og avstand. Bruk den når du har lastet en svensk skive mens oppsettet sto på norsk (eller omvendt).">Kalibrer på nytt</button>
+        <small id="recalhint" style="display:none;color:#8a5a00"> Skivetype/avstand er endret etter at bildet ble rettet: trykk «Kalibrer på nytt» så rettes det med riktig rammeformat.</small></div>
       <label>Kulediameter (mm) <input type="number" id="dia" value="6.17" step="0.01" min="1"></label>
       <label title="Normalt 5. Færre enn 5 gir 1 MOA straff for hvert manglende. Bruk enten dette feltet eller «Skudd utenfor ramma», ikke begge for samme skudd."><b>Antall tellende skudd</b> <input type="number" id="n" value="5" min="1" max="5" style="width:56px"></label>
       <label title="Skudd som traff utenfor ramma (skivebom) og derfor ikke er på bildet. Hvert gir 1 MOA straff. Skriv dem inn for hånd."><b>Skudd utenfor ramma</b> (skivebom) <input type="number" id="miss" value="0" min="0" max="20" style="width:56px"></label>
@@ -204,7 +206,7 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
       <small>NBSF Vedtekter 2016 §3.6.13–3.6.17: Gruppestørrelse er største <b>senter-til-senter</b>-avstand mellom ytterhullene (ytterkant til ytterkant minus kaliber). Kun hull innenfor eller tangerende rammen telles. 1 MOA tillegg per hull utenfor rammen og per manglende skudd: 29,09 mm (100 m), 58,18 mm (200 m), 87,27 mm (300 m), 145,45 mm (500 m).</small>
     </fieldset>
     <details id="about"><summary style="cursor:pointer;font-weight:600;margin:8px 0 6px">Om Nidaros CTC</summary>
-    <fieldset class="vfs"><legend>Nidaros CTC v3.27</legend>
+    <fieldset class="vfs"><legend>Nidaros CTC v3.28</legend>
       <div><b>Gruppemåler for NBSK-stevner på Jonsvatnet.</b> Måler gruppestørrelse (senter-til-senter) fra skann eller foto av skiver.</div>
       <div style="margin-top:6px"><b>📖 <a href="manual.html" target="_blank" rel="noopener">Manual</a></b> (norsk): kalibrering, verktøyene, magneten og hvordan CTC beregnes. Åpnes i ny fane; ligger ved siden av programmet på nettsiden.</div>
       <div style="margin-top:6px">© 2026 Christian Lauvrud · <a href="mailto:lauvrud@gmail.com">lauvrud@gmail.com</a> &amp; Krister Bertilsson · <a href="mailto:30br.kb@gmail.com">30br.kb@gmail.com</a></div>
@@ -456,7 +458,7 @@ const I18N=(()=>{
     [' mm/piksel fra rammens mål (',' mm/pixel from the frame dimension ('],[' mm, senterlinje). ',' mm, center line). '],
     [' dpi) fra firkanten, automatisk. ',' dpi) from the square, automatically. '],
     [' mm/piksel',' mm/pixel'],['Kulehull ≈ ','Bullet hole ≈ '],
-    [' px. Kalibrer på nytt hvis det ikke stemmer.',' px. Recalibrate if it does not match.'],[' px. Firkanten brukes som kontroll.',' px. The square is used as a check.'],
+    ['Kalibrer på nytt','Recalibrate'],[' Skivetype/avstand er endret etter at bildet ble rettet: trykk «Kalibrer på nytt» så rettes det med riktig rammeformat.',' Card type/distance was changed after the image was straightened: press “Recalibrate” to straighten it with the correct frame format.'],['Bildet rettes opp på nytt med gjeldende skivetype og avstand. Hull, søkeområde og alt du har satt for hånd (ramme, kalibrering, linjal) fjernes og må gjøres på nytt.\n\nFortsette?','The image is straightened again with the current card type and distance. Holes, the search area and everything you set by hand (frame, calibration, ruler) are removed and must be done again.\n\nContinue?'],['Fortsette?','Continue?'],['Angrer oppretting av bildet og kjører ramme, merkelapp, retting og skala på nytt med gjeldende skivetype og avstand. Bruk den når du har lastet en svensk skive mens oppsettet sto på norsk (eller omvendt).','Undoes the straightening and runs frame, label, straightening and scale again with the current card type and distance. Use it when you loaded a Swedish card while the setup was set to Norwegian (or the other way round).'],[' px. Kalibrer på nytt hvis det ikke stemmer.',' px. Recalibrate if it does not match.'],[' px. Firkanten brukes som kontroll.',' px. The square is used as a check.'],
     [/\bSkala (?=\d)/g,'Scale '],
     [' – ingen uavhengig kontroll. Kontroller med linjal på en kjent avstand, eller bruk flatbedskanner.',' – no independent check. Check with a ruler over a known distance, or use a flatbed scanner.'],
     ['Skala fra ','Scale from '],['; kontroll: ','; check: '],['; kontrollen avviker litt: ','; the check deviates slightly: '],[', men kontrollen avviker: ',', but the check deviates: '],
@@ -1322,7 +1324,7 @@ function renderSteps(){
     else h+=row(null,`Filen oppgir <b>${f2(d,0)} dpi</b> (${fm})`+(skjerm?' – vanlig skjermverdi, trolig ikke fra skanner. ':'. ')+`<button id="usefiledpi" type="button" title="Bruker filens dpi som skala (går foran ramme, firkant og ringer, som brukes som kontroll). Bildet rettes ikke opp.">Bruk filens dpi</button>`)}
   h+=S.holes.length?row(true,`${S.holes.length} hull satt – kontroller og dra markørene ved behov`):row(null,S.scale?'<b>Neste:</b> velg «Søkeområde», dra rundt hele gruppa. Hull finnes automatisk.':'Neste: kalibrer, deretter søkeområde');
   el.innerHTML=h;const fb=$('usefiledpi');if(fb)fb.onclick=useFileDpi}
-function update(){recal();renderRes();renderSteps();renderCalBadge();renderCalTab();if(typeof rulerInfo==='function')rulerInfo();draw()}
+function update(){recal();renderRes();renderSteps();renderCalBadge();renderCalTab();if(typeof recalHint==='function')recalHint();if(typeof rulerInfo==='function')rulerInfo();draw()}
 
 /* ---------- automatisk rammegjenkjenning ---------- */
 function autoFrame(){
@@ -1565,7 +1567,7 @@ function rectify(){
   // kalibrering og hull følger med (punktene ligger i skivens plan)
   const mp=p=>{const [u,v]=toDst(p.x,p.y);return {x:u-minU,y:v-minV}};
   const keepCal=S.cal.length>=2?S.cal.map(mp):[], keepCals=(S.cals||[]).map(r=>({...r,a:mp(r.a),b:mp(r.b)})), keepHoles=S.holes.map(mp);
-  S.orig=src;S.img=out;S.rect={Wo,swapped};S.nomScale=null;S.quad=[];S.cal=keepCal;S.cals=keepCals;S.scale=null;S.holes=keepHoles;S.roi=null;S.lab=null;S.ruler=[];
+  S.orig=src;S.img=out;S.rect={Wo,swapped,asp:fw/fh};S.nomScale=null;S.quad=[];S.cal=keepCal;S.cals=keepCals;S.scale=null;S.holes=keepHoles;S.roi=null;S.lab=null;S.ruler=[];
   S.frame=[{x:-minU,y:-minV},{x:Wo-minU,y:Ho-minV}];
   S.nomScale=$('useframe').checked?((swapped?fh:fw)/Wo):null; // rammens oppgitte mål (ytterkant minus linjebredde) / bredden i piksler
   S.autoSq=null;if(!keepCal.length){try{S.autoSq=autoSquare()}catch(e){}}
@@ -1575,8 +1577,23 @@ function rectify(){
   else{$('ovr').open=true;document.querySelector('input[name=mode][value=cal]').click();
     msg(`${(()=>{const t=S._distAuto||'';S._distAuto='';return t?t+' ':''})()}Bildet er rettet opp (hele bildet beholdt, ${Wc}×${Hc} px). Steg 2: kalibrer, f.eks. mot den svarte firkanten (${$('dist').value==='100'?'25,4':'50,8'} mm) eller en linjal som ligger flatt på skiven. Kalibreringen huskes for de neste bildene.`)}
 }
+/* v3.28: «Kalibrer på nytt». Bildet rettes etter rammeformatet (fw/fh) som gjelder ved retting. Endres Skivetype/Avstand etterpå, oppdateres skalaen (v3.21), men det rettede bildet har fortsatt det gamle formatet (norsk 100 m mot svensk: 0,5 % forskjell i høyden). Knappen angrer rettingen og kjører hele den automatiske forberedelsen på nytt med gjeldende oppsett. */
+function recalHint(){const b=$('recal'),h=$('recalhint');if(!b||!h)return;b.disabled=!S.img;
+  const fw=+$('fw').value,fh=+$('fh').value,stale=!!(S.rect&&S.rect.asp&&fw>0&&fh>0&&Math.abs(Math.max(fw/fh,fh/fw)/Math.max(S.rect.asp,1/S.rect.asp)-1)>0.002);
+  h.style.display=stale?'':'none'}
+let RECALBUSY=false;
+async function recalibrateAgain(){
+  if(!S.img||RECALBUSY)return;
+  RECALBUSY=true;$('recal').disabled=true;
+  try{
+    if(S.orig){const manualFrame=!!(S.auto&&S.auto.frame===false);
+      const had=S.holes.length>0||S.roi||S.cal.length>0||S.cals.length>0||S.ruler.length>0||manualFrame;
+      if(had&&!confirm(tr('Bildet rettes opp på nytt med gjeldende skivetype og avstand. Hull, søkeområde og alt du har satt for hånd (ramme, kalibrering, linjal) fjernes og må gjøres på nytt.\n\nFortsette?')))return;
+      undoRectify()}
+    S.auto={};await autoPrepare()
+  }finally{RECALBUSY=false;recalHint()}}
 function undoRectify(){
-  if(!S.orig)return;S.img=S.orig;S.orig=null;S.rect=null;S.quad=[];S.frame=[];S.cal=[];S.cals=[];S.scale=null;S.holes=[];S.roi=null;try{S.autoSq=autoSquare()}catch(e){}
+  if(!S.orig)return;S.img=S.orig;S.orig=null;S.rect=null;S.quad=[];S.frame=[];S.cal=[];S.cals=[];S.ruler=[];S.scale=null;S.holes=[];S.roi=null;try{S.autoSq=autoSquare()}catch(e){}
   fit();update();updateRectUI();autoCalInfo();msg('Oppretting angret. Klikk hjørnene på nytt.');
 }
 function updateRectUI(){$('rect').disabled=S.quad.length<4;$('rectundo').disabled=!S.orig}
@@ -2197,7 +2214,7 @@ async function saveMeasured(){
       const put=async(f,b)=>{const h=await sub.getFileHandle(f,{create:true}),w=await h.createWritable();await w.write(b);await w.close()};
       await put('maalt.png',ann);
       await put('bilde.png',await toBlob(S.img));
-      await put('data.json',JSON.stringify({program:'Nidaros CTC v3.27',navn:name,tidspunkt:new Date().toISOString(),avstand_m:+$('dist').value,kulediameter_mm:+$('dia').value,skala_mm_per_piksel:S.scale,
+      await put('data.json',JSON.stringify({program:'Nidaros CTC v3.28',navn:name,tidspunkt:new Date().toISOString(),avstand_m:+$('dist').value,kulediameter_mm:+$('dia').value,skala_mm_per_piksel:S.scale,
         ctc_mm:r&&r.g?r.g.ctc:null,straff_antall:r?r.pen:null,straff_mm:r?r.penMm:null,resultat_mm:r&&r.g?r.official:null,skudd_utenfor_ramma_manuelt:r?r.miss:0,
         hull_piksler:S.holes.map(h=>({x:+h.x.toFixed(1),y:+h.y.toFixed(1)})),
         ...resultatForJson(r)},null,2));
@@ -2433,7 +2450,7 @@ $('ref').onchange=()=>{const v=$('ref').value;if(v==='ruler'){if(!(+$('calt').va
 $('calt').oninput=update;$('cald').oninput=update;
 $('caladd').onclick=()=>{if(S.cal.length<2)return msg('Klikk to punkter først (verktøyet «Kalibrer»).');const mm=+$('calmm').value;if(!(mm>0))return;const r={a:S.cal[0],b:S.cal[1],mm,t:+$('calt').value||0,D:+$('cald').value||0,typ:calTyp(),use:true};S.cals.push(r);calFlags();S.cal=[];update();msg('Målet er lagt i tabellen. Klikk to nye punkter med kjent avstand for å legge til flere, eller gå videre.');document.querySelector('input[name=mode][value=cal]').click()};
 $('caltab').onclick=e=>{const i=+e.target.dataset.i;if(!(i>=0))return;if(e.target.dataset.a==='del'){S.cals.splice(i,1);calFlags()}else if(e.target.dataset.a==='use'){S.cals[i].use=e.target.checked;S.cals[i].man=true}update()};
-$('auto').onclick=autoDetect;
+$('auto').onclick=autoDetect;$('recal').onclick=()=>{recalibrateAgain().catch(e=>console.warn('kalibrer på nytt:',e&&e.message))};
 $('clrholes').onclick=()=>{S.holes=[];S.torn=false;dropHoleWarn();update()};
 function lastHole(){if(S.holes.length){S.holes.pop();dropHoleWarn();update()}}
 /* advarselen «magneten er usikker på hull N» gjelder det hullet som nettopp ble klikket; fjernes hullet, skal den ikke bli stående (v3.16) */
