@@ -190,22 +190,27 @@ function gray(){if(S._g&&S._g.src===S.rect)return S._g;const d=S.rect.getContext
   const v=[];for(let y=Math.round((-30-S.Y0)/S.ps);y<(30-S.Y0)/S.ps;y+=6)for(let x=Math.round((-30-S.X0)/S.ps);x<(30-S.X0)/S.ps;x+=6)v.push(g[y*S.rw+x]);v.sort((a,b)=>a-b);
   S._g={src:S.rect,g,P:v[Math.floor(0.8*(v.length-1))]};return S._g}
 const FIT_N=48,FIT_RIM=[-0.7,-0.4,-0.1,0.2,0.5],FIT_OUT=[0.8,1.1,1.4];
-function fitScore(x,y,dia){const G=gray(),g=G.g,P=G.P,r=(dia||+$('dia').value||6.17)/2,W=S.rw,H=S.rh,sx=(x-S.X0)/S.ps,sy=(y-S.Y0)/S.ps;let tot=0;
+function fitDetail(x,y,dia){const G=gray(),g=G.g,P=G.P,r=(dia||+$('dia').value||6.17)/2,W=S.rw,H=S.rh,sx=(x-S.X0)/S.ps,sy=(y-S.Y0)/S.ps,w=new Float32Array(FIT_N);
   for(let a=0;a<FIT_N;a++){const th=a/FIT_N*2*Math.PI,c=Math.cos(th),sn=Math.sin(th),at=d=>bilin(g,W,H,sx+c*(r+d)/S.ps,sy+sn*(r+d)/S.ps);
     let go=0;for(const d of FIT_OUT)go+=at(d);go/=FIT_OUT.length;const rv=FIT_RIM.map(at).sort((p,q)=>p-q),gr=(rv[0]+rv[1])/2;
-    tot+=Math.max(0,Math.min(1,(go/P-0.70)/0.15))*Math.max(0,Math.min(1,(0.75-gr/P)/0.15))}
-  return 100*tot/FIT_N}
+    w[a]=Math.max(0,Math.min(1,(go/P-0.70)/0.15))*Math.max(0,Math.min(1,(0.75-gr/P)/0.15))}
+  return w}
+function fitScore(x,y,dia){const w=fitDetail(x,y,dia);let t=0;for(const v of w)t+=v;return 100*t/FIT_N}
 function fitBest(x,y,R=3,step=0.2){const cur=fitScore(x,y),all=[];let mx=-1;
   for(let dy=-R;dy<=R+1e-9;dy+=step)for(let dx=-R;dx<=R+1e-9;dx+=step){if(dx*dx+dy*dy>R*R+1e-9)continue;const sc=fitScore(x+dx,y+dy);all.push([dx,dy,sc]);if(sc>mx)mx=sc}
   let best=null;for(const [dx,dy,sc] of all)if(sc>=mx-1){const d=Math.hypot(dx,dy);if(!best||d<best.d)best={x:x+dx,y:y+dy,score:sc,d}}
   return {cur,best}}
-function drawHelp(){if(!S.help||S.act==null||!S.mk[S.act]||!S.rect)return;const m=S.mk[S.act],key=S.act+':'+m.x.toFixed(2)+':'+m.y.toFixed(2);
-  if(!S._hc||S._hc.key!==key)S._hc={key,res:fitBest(m.x,m.y)};const {cur,best}=S._hc.res,dia=+$('dia').value||6.17;
-  if(best&&best.d>0.15){const [a,b]=toScr(best.x,best.y);cx.save();cx.setLineDash([6*S.dpr,5*S.dpr]);cx.strokeStyle='rgba(255,255,255,.85)';cx.lineWidth=1.5*S.dpr;cx.beginPath();cx.arc(a,b,dia/2*S.view.k,0,7);cx.stroke();cx.restore()}
-  const col=cur>=60?'#2fbf71':cur>=35?'#e0a526':'#e5484d',dx=best?best.x-m.x:0,dy=best?best.y-m.y:0,ar=['→','↘','↓','↙','←','↖','↑','↗'][((Math.round(Math.atan2(dy,dx)/(Math.PI/4))%8)+8)%8];
-  const t1='Passform '+cur.toFixed(0)+' %',t2=best&&best.d>0.15?'forslag '+fmt(best.d,1)+' mm '+ar+' ('+best.score.toFixed(0)+' %)':'ingen bedre posisjon',t3='eksperimentell';
-  cx.font=(13*S.dpr)+'px sans-serif';const w=Math.max(...[t1,t2,t3].map(t=>cx.measureText(t).width))+16*S.dpr,x0=cv.width-w-6*S.dpr;
-  cx.fillStyle='rgba(0,0,0,.62)';cx.fillRect(x0,6*S.dpr,w,54*S.dpr);cx.fillStyle=col;cx.fillText(t1,x0+8*S.dpr,22*S.dpr);cx.fillStyle='#fff';cx.fillText(t2,x0+8*S.dpr,40*S.dpr);cx.fillStyle='#93a1ad';cx.fillText(t3,x0+8*S.dpr,55*S.dpr)}
+/* v6: ingen forslagsring. Prikker langs den AKTIVE (gule) ringen i de 48 samplede vinklene: grønn = kant funnet (papir utenfor, mørk skade rett innenfor), rød = ingen kant.
+   Tall og retningshint (tekst) kommer fra fitBest, som kjøres utsatt (debounce) så drag ikke hakker. */
+let helpTimer=null;
+function drawHelp(){if(!S.help||S.act==null||!S.mk[S.act]||!S.rect)return;const m=S.mk[S.act],dia=+$('dia').value||6.17,w=fitDetail(m.x,m.y,dia),[a,b]=toScr(m.x,m.y),r=dia/2*S.view.k;let sum=0;
+  for(let i=0;i<FIT_N;i++){const th=i/FIT_N*2*Math.PI,ok=w[i]>=0.5;sum+=w[i];cx.fillStyle=ok?'#2fe07a':'#ff5a36';cx.beginPath();cx.arc(a+Math.cos(th)*r,b+Math.sin(th)*r,1.8*S.dpr,0,7);cx.fill();cx.lineWidth=0.8*S.dpr;cx.strokeStyle='rgba(0,0,0,.75)';cx.stroke()}
+  const cur=100*sum/FIT_N,key=S.act+':'+m.x.toFixed(2)+':'+m.y.toFixed(2);
+  if(!S._hc||S._hc.key!==key){S._hc={key,res:S._hc&&S._hc.key.split(':')[0]==String(S.act)?S._hc.res:null,stale:true};clearTimeout(helpTimer);helpTimer=setTimeout(()=>{const mm=S.mk[S.act];if(!mm)return;S._hc={key:S.act+':'+mm.x.toFixed(2)+':'+mm.y.toFixed(2),res:fitBest(mm.x,mm.y),stale:false};draw()},140)}
+  const hc=S._hc&&!S._hc.stale&&S._hc.res,best=hc&&hc.best,col=cur>=60?'#2fbf71':cur>=35?'#e0a526':'#e5484d',dx=best?best.x-m.x:0,dy=best?best.y-m.y:0,ar=['→','↘','↓','↙','←','↖','↑','↗'][((Math.round(Math.atan2(dy,dx)/(Math.PI/4))%8)+8)%8];
+  const t1='Passform '+cur.toFixed(0)+' %',t2=!hc?'forslag …':best&&best.d>0.15?'forslag '+fmt(best.d,1)+' mm '+ar:'ingen bedre posisjon',t3='eksperimentell';
+  cx.font=(13*S.dpr)+'px sans-serif';const wd=Math.max(...[t1,t2,t3].map(t=>cx.measureText(t).width))+16*S.dpr,x0=cv.width-wd-6*S.dpr;
+  cx.fillStyle='rgba(0,0,0,.62)';cx.fillRect(x0,6*S.dpr,wd,54*S.dpr);cx.fillStyle=col;cx.fillText(t1,x0+8*S.dpr,22*S.dpr);cx.fillStyle='#fff';cx.fillText(t2,x0+8*S.dpr,40*S.dpr);cx.fillStyle='#93a1ad';cx.fillText(t3,x0+8*S.dpr,55*S.dpr)}
 function result(){const a=S.mk[0],b=S.mk[1];if(!a||!b||!S.res||!S.res.ok)return null;const ctc=Math.hypot(a.x-b.x,a.y-b.y),moa=ctc/MM_PER_MOA_100,us=0.01*ctc,up=0.4,u=Math.hypot(us,up);return {ctc,moa,u,us,up}}
 const fmt=(v,d)=>v.toFixed(d).replace('.',',');
 function report(){const e=$('res'),r=result();if(!S.res||!S.res.ok){e.textContent='Ingen skala.';return}
@@ -246,5 +251,5 @@ $('tglRing').onclick=()=>{S.showRing=!S.showRing;draw()};
 $('tglHelp').onclick=()=>{S.help=!S.help;$('tglHelp').classList.toggle('on',S.help);draw()};
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>loadFromImage(img);img.src=URL.createObjectURL(f)};
 window.addEventListener('resize',resize);window.addEventListener('orientationchange',()=>setTimeout(resize,200));if(window.ResizeObserver)new ResizeObserver(resize).observe($('stage'));if(window.visualViewport)visualViewport.addEventListener('resize',resize);resize();
-updateMode();window.NCM={S,fitScore,fitBest,setAct,loadFromImage,placeMarker,result,detectRings,identify,homFit,setAct,resize,fitView,draw};
+updateMode();window.NCM={S,fitScore,fitBest,fitDetail,drawHelp,setAct,loadFromImage,placeMarker,result,detectRings,identify,homFit,setAct,resize,fitView,draw};
 </script></body></html>
