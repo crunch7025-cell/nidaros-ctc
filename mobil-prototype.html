@@ -15,7 +15,8 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 #stage{position:relative;flex:1 1 auto;min-height:55dvh;min-height:55vh;background:#000;touch-action:none;overflow:hidden}
 #cv{position:absolute;left:0;top:0;display:block;touch-action:none}
 #info{padding:3px 8px;background:var(--card);font-size:12px;line-height:1.25;color:var(--mut);min-height:1.4em}
-#info b{color:#ffd400}#res{padding:4px 8px;background:var(--card);border-top:1px solid #2a3540;font-size:12px}
+#info b{color:#ffd400}
+#fpanel{padding:2px 8px 4px;background:var(--card);border-bottom:1px solid #2a3540}.frow{display:flex;gap:6px;align-items:center;padding:2px 0}.frow button{min-height:34px;padding:2px 8px;font-size:13px;flex:0 0 auto}.frow label{display:flex;align-items:center;gap:6px;font-size:12px;width:100%}.frow input[type=range]{flex:1 1 auto;min-width:0;height:28px}.frow span{min-width:34px;text-align:right}#tglFilt.open{border-color:#7fb4ff}#res{padding:4px 8px;background:var(--card);border-top:1px solid #2a3540;font-size:12px}
 #res .sm{display:block;line-height:1.3;color:var(--mut)}#res .det{display:none;line-height:1.3;color:var(--mut);margin-top:2px}#res.open .det{display:block}#res u{text-decoration:none;color:#7fb4ff}
 #res .big{font-size:18px;font-weight:600}#res small{color:var(--mut)}
 .row{display:flex;gap:6px;padding:4px 8px;align-items:center;flex-wrap:nowrap}.row label{display:flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap}
@@ -24,9 +25,12 @@ input[type=number]{width:56px;font-size:14px;background:#0c1116;color:var(--fg);
 </style></head><body><div id="app">
 <header><b>CTC mobil</b><span class="tag">veiledende</span>
 <label class="btn">Bilde<input id="file" type="file" accept="image/*" hidden></label>
-<button id="tglRing">Ringer</button><button id="tglHelp">Hjelp</button></header>
+<button id="tglRing">Ringer</button><button id="tglFilt">Filter</button></header>
 <div id="info"><b id="mode"></b> <span id="stat">· velg bilde av norsk 100 m-skive</span></div>
-<div id="stage"><canvas id="cv"></canvas><button id="tglSug" style="display:none;position:absolute;left:6px;top:6px;min-height:30px;padding:2px 8px;font-size:12px;opacity:.9">Forslag</button><button id="tglMask" style="display:none;position:absolute;left:72px;top:6px;min-height:30px;padding:2px 8px;font-size:12px;opacity:.9">Maske</button></div>
+<div id="fpanel" style="display:none"><div class="frow"><button id="f_inv">Inverter</button><button id="f_gray">Gråtone</button><button id="f_reset">Nullstill</button><button id="f_close">Lukk</button></div>
+<div class="frow"><label>Gamma <input id="f_gam" type="range" min="0.4" max="3" step="0.05" value="1"><span id="f_gamv">1,00</span></label></div>
+<div class="frow"><label>Kontrast <input id="f_con" type="range" min="50" max="400" step="10" value="100"><span id="f_conv">100</span> %</label></div></div>
+<div id="stage"><canvas id="cv"></canvas></div>
 <div class="row"><button id="b1">Hull 1</button><button id="b2">Hull 2</button><button id="bpan" class="on">Flytt bilde</button>
 <label>Kal <input id="dia" type="number" value="6.17" step="0.01" min="1"></label>
 <button id="fit" title="Tilpass visning">⤢</button></div>
@@ -143,7 +147,7 @@ function homFit(ringPts,radii,c,phi,q,s0){const p0=[Math.cos(phi)/s0,-q*Math.sin
 function inv3(m){const [a,b,c,d,e,f,g,h,i]=m,A=e*i-f*h,B=-(d*i-f*g),C=d*h-e*g,det=a*A+b*B+c*C;if(Math.abs(det)<1e-30)return null;return [A/det,-(b*i-c*h)/det,(b*f-c*e)/det,B/det,(a*i-c*g)/det,-(a*f-c*d)/det,C/det,-(a*h-b*g)/det,(a*e-b*d)/det]}
 /* =================== App =================== */
 const $=id=>document.getElementById(id);
-const S={img:null,work:null,w:0,h:0,res:null,H:null,rect:null,rw:0,rh:0,ps:0.06,aps:0.06,X0:-36,Y0:-40,WM:72,HM:80,fullRes:true,mk:[null,null],act:null,help:false,sug:false,maskOn:false,view:{k:1,ox:0,oy:0},showRing:true,msg:''};
+const S={img:null,work:null,w:0,h:0,res:null,H:null,rect:null,rw:0,rh:0,ps:0.06,X0:-36,Y0:-40,WM:72,HM:80,mk:[null,null],act:null,view:{k:1,ox:0,oy:0},showRing:true,msg:''};
 const MM_PER_MOA_100=29.089;
 function setInfo(t,cls){const e=$('stat');e.textContent=t?'· '+t:'';e.className=cls||''}
 async function loadFromImage(img){
@@ -162,7 +166,7 @@ async function loadFromImage(img){
   fitView();draw();return S.res}
 /* Rettet VISNINGSBILDE bygges fra originalen i full oppløsning (ringdeteksjon/homografi gjøres på 1300 px-kopien; H skaleres til originalkoordinater).
    ps = native mm/px, men ikke finere enn 0,025 og ikke grovere enn 0,06, og rect-canvasen holdes under S.maxMP (iOS Safari: ca. 16,7 MP per canvas).
-   Analysekanvasen (S.ana, 0,06 mm/px) lages ved nedskalering av rect og brukes av maske/passform. Alle mm-koordinater er uavhengige av ps. */
+   Alle mm-koordinater er uavhengige av ps. */
 S.maxMP=8;S.srcMaxMP=16;
 async function buildRect(opt){opt=opt||{};const t0=performance.now(),NW=S.img.naturalWidth||S.img.width,NH=S.img.naturalHeight||S.img.height,H=S.H;
   const J=[H[0]-H[2]*H[6],H[1]-H[2]*H[7],H[3]-H[5]*H[6],H[4]-H[5]*H[7]],sig=Math.sqrt(Math.abs(J[0]*J[3]-J[1]*J[2])); // work-px per mm i sentrum
@@ -179,9 +183,8 @@ async function buildRect(opt){opt=opt||{};const t0=performance.now(),NW=S.img.na
     const x0=px|0,y0=py|0,fx=px-x0,fy=py-y0,a=4*(y0*SW+x0),w00=(1-fx)*(1-fy),w10=fx*(1-fy),w01=(1-fx)*fy,w11=fx*fy;
     o[k]=src[a]*w00+src[a+4]*w10+src[a+4*SW]*w01+src[a+4*SW+4]*w11;o[k+1]=src[a+1]*w00+src[a+5]*w10+src[a+4*SW+1]*w01+src[a+4*SW+5]*w11;o[k+2]=src[a+2]*w00+src[a+6]*w10+src[a+4*SW+2]*w01+src[a+4*SW+6]*w11;o[k+3]=255}}
   x.putImageData(out,0,0);S.rect=c;S.rw=W;S.rh=Hh;S.ps=ps;
-  const aw=Math.ceil(S.WM/S.aps),ah=Math.ceil(S.HM/S.aps),ac=document.createElement('canvas');ac.width=aw;ac.height=ah;const ax=ac.getContext('2d',{willReadFrequently:true});ax.imageSmoothingEnabled=true;ax.imageSmoothingQuality='high';ax.drawImage(c,0,0,aw,ah);S.ana=ac;S.aw=aw;S.ah=ah;S._g=null;S._rgb=null;S._mk=null;S._hc=null;S._ah=null;
   S.build={ms:performance.now()-t0,ps,rectMP:W*Hh/1e6,srcMP:SW*SH/1e6,srcScale:fs,nativeMmPx:mmPerSrcPx,workF:S.w/NW,fromWork:!!opt.fromWork,
-    memEstMB:((SW*SH*4)+(W*Hh*4)*2+(aw*ah*4)*3)/1e6};
+    memEstMB:((SW*SH*4)+(W*Hh*4)*2)/1e6};
   return S.build}
 /* visning: mm-koordinater i planet (origo = ringsenter) */
 const cv=$('cv'),cx=cv.getContext('2d');
@@ -195,147 +198,31 @@ function fitView(){const W=cv.width||600,H=cv.height||600,span=40; // mm på kor
   const k=Math.min(W,H)/span;S.view={k,ox:W/2-0*k,oy:H/2-3*k}} // k = bitmap-px per mm; senter ca. 3 mm under ringsenteret
 const toScr=(x,y)=>[S.view.ox+x*S.view.k,S.view.oy+y*S.view.k],toMm=(sx,sy)=>[(sx-S.view.ox)/S.view.k,(sy-S.view.oy)/S.view.k];
 function draw(){const W=cv.width,H=cv.height;cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#000';cx.fillRect(0,0,W,H);
-  if(S.rect){const k=S.view.k*S.ps;cx.imageSmoothingEnabled=true;cx.drawImage(S.rect,S.view.ox+S.X0*S.view.k,S.view.oy+S.Y0*S.view.k,S.rw*k,S.rh*k)}
+  if(S.rect){const k=S.view.k*S.ps;cx.imageSmoothingEnabled=true;cx.drawImage(viewSrc(),S.view.ox+S.X0*S.view.k,S.view.oy+S.Y0*S.view.k,S.rw*k,S.rh*k)}
   if(S.res&&S.res.ok&&S.showRing){cx.strokeStyle=S.ringStyle||'rgba(60,200,255,.7)';cx.lineWidth=1.5*S.dpr;for(const r of NOM){const [a,b]=toScr(0,0);cx.beginPath();cx.arc(a,b,r/2*S.view.k,0,7);cx.stroke()}}
-  drawMask();
   const dia=+$('dia').value||6.17;S.mk.forEach((m,i)=>{if(!m)return;const [a,b]=toScr(m.x,m.y),r=dia/2*S.view.k;cx.lineWidth=2*S.dpr;cx.strokeStyle=i===S.act?'#ffd400':'#ff7a1a';cx.beginPath();cx.arc(a,b,r,0,7);cx.stroke();
     cx.beginPath();cx.moveTo(a-r*0.5,b);cx.lineTo(a+r*0.5,b);cx.moveTo(a,b-r*0.5);cx.lineTo(a,b+r*0.5);cx.stroke();cx.fillStyle=cx.strokeStyle;cx.font=(13*S.dpr)+'px sans-serif';cx.fillText(String(i+1),a+r+4,b-r)});
-  drawHelp();report()}
-/* ---- Hjelp: passform-skår (EKSPERIMENTELL, ikke validert – se MOBIL-FORSOK-RINGER.md) ----
-   Langs kaliberringen (r = dia/2) i det rettede bildet: ytterkant skal være papir (lys), rett innenfor skal ligge mørk skade (kantregelen).
-   Skår = andel av 48 vinkler med klar kant (0–100 %). Forslag = posisjonen innen ±3 mm med høyest skår (nærmeste ved omtrent lik skår). Ingen auto-snap. */
-function gray(){if(S._g&&S._g.src===S.ana)return S._g;const d=S.ana.getContext('2d').getImageData(0,0,S.aw,S.ah).data,g=new Float32Array(S.aw*S.ah);for(let i=0;i<g.length;i++)g[i]=0.299*d[4*i]+0.587*d[4*i+1]+0.114*d[4*i+2];
-  const v=[];for(let y=Math.round((-30-S.Y0)/S.aps);y<(30-S.Y0)/S.aps;y+=6)for(let x=Math.round((-30-S.X0)/S.aps);x<(30-S.X0)/S.aps;x+=6)v.push(g[y*S.aw+x]);v.sort((a,b)=>a-b);
-  S._g={src:S.ana,g,P:v[Math.floor(0.8*(v.length-1))]};return S._g}
-const FIT_N=48,FIT_RIM=[-0.7,-0.4,-0.1,0.2,0.5],FIT_OUT=[0.8,1.1,1.4];
-function fitDetail(x,y,dia){const G=gray(),g=G.g,P=G.P,r=(dia||+$('dia').value||6.17)/2,W=S.aw,H=S.ah,sx=(x-S.X0)/S.aps,sy=(y-S.Y0)/S.aps,w=new Float32Array(FIT_N);
-  for(let a=0;a<FIT_N;a++){const th=a/FIT_N*2*Math.PI,c=Math.cos(th),sn=Math.sin(th),at=d=>bilin(g,W,H,sx+c*(r+d)/S.aps,sy+sn*(r+d)/S.aps);
-    let go=0;for(const d of FIT_OUT)go+=at(d);go/=FIT_OUT.length;const rv=FIT_RIM.map(at).sort((p,q)=>p-q),gr=(rv[0]+rv[1])/2;
-    w[a]=Math.max(0,Math.min(1,(go/P-0.70)/0.15))*Math.max(0,Math.min(1,(0.75-gr/P)/0.15))}
-  return w}
-function fitScore(x,y,dia){const w=fitDetail(x,y,dia);let t=0;for(const v of w)t+=v;return 100*t/FIT_N}
-function fitBest(x,y,R=3,step=0.2){const cur=fitScore(x,y),all=[];let mx=-1;
-  for(let dy=-R;dy<=R+1e-9;dy+=step)for(let dx=-R;dx<=R+1e-9;dx+=step){if(dx*dx+dy*dy>R*R+1e-9)continue;const sc=fitScore(x+dx,y+dy);all.push([dx,dy,sc]);if(sc>mx)mx=sc}
-  let best=null;for(const [dx,dy,sc] of all)if(sc>=mx-1){const d=Math.hypot(dx,dy);if(!best||d<best.d)best={x:x+dx,y:y+dy,score:sc,d}}
-  return {cur,best}}
-/* v7: pikselert skademaske (port av hovedappens magnet-feilsøking, snapOnce): rød = skade (mørk/farget kant + hullets innside som ikke henger sammen med papiret utenfor),
-   blå = svart ring/felt/trykt ring som ikke teller. Blokkaktig (ikke utglattet). Beregnes live fra det rettede bildet i et vindu rundt den aktive markøren. Veiledende. */
-function rgbData(){if(S._rgb&&S._rgb.src===S.ana)return S._rgb;S._rgb={src:S.ana,d:S.ana.getContext('2d').getImageData(0,0,S.aw,S.ah).data};return S._rgb}
-function holeMask(x,y,dia){const R=(dia||+$('dia').value||6.17)/2,ps=S.aps,ds=3,Wn=Math.ceil(2.0*R/ps),rx=(x-S.X0)/ps,ry=(y-S.Y0)/ps,
-  x0=Math.max(0,Math.round(rx-Wn)),y0=Math.max(0,Math.round(ry-Wn)),x1=Math.min(S.aw,Math.round(rx+Wn)),y1=Math.min(S.ah,Math.round(ry+Wn)),w=x1-x0,h=y1-y0;
-  if(w<12||h<12)return null;const D=rgbData().d,cw=Math.ceil(w/ds),ch=Math.ceil(h/ds),N=cw*ch,cr=new Float32Array(N),cg=new Float32Array(N),cb=new Float32Array(N),cnt=new Uint16Array(N),g=new Float32Array(N);
-  for(let yy=0;yy<h;yy++){const row=(y0+yy)*S.aw+x0;for(let xx=0;xx<w;xx++){const i=(row+xx)*4,j=((yy/ds)|0)*cw+((xx/ds)|0);cr[j]+=D[i];cg[j]+=D[i+1];cb[j]+=D[i+2];cnt[j]++}}
-  for(let j=0;j<N;j++){const n=cnt[j]||1;cr[j]/=n;cg[j]/=n;cb[j]/=n;g[j]=0.299*cr[j]+0.587*cg[j]+0.114*cb[j]}
-  const srt=Float32Array.from(g).sort(),P=srt[Math.floor(N*0.9)],out={cv:null,x0,y0,ds,cw,ch,red:0,blue:0,ok:false,cells:N};
-  const cvm=document.createElement('canvas');cvm.width=cw;cvm.height=ch;cvm.isMask=true;out.cv=cvm;if(P<110)return out; // for mørkt utsnitt: ingen maske
-  const lim=srt[Math.floor(N*0.7)];let pr=0,pg=0,pb=0,pn=0;for(let j=0;j<N;j++)if(g[j]>=lim){pr+=cr[j];pg+=cg[j];pb+=cb[j];pn++}pr/=pn;pg/=pn;pb/=pn;
-  const pchr=Math.max(pr,pg,pb)-Math.min(pr,pg,pb),B=new Uint8Array(N);
-  for(let j=0;j<N;j++)B[j]=((Math.abs(cr[j]-pr)+Math.abs(cg[j]-pg)+Math.abs(cb[j]-pb))>75||(Math.max(cr[j],cg[j],cb[j])-Math.min(cr[j],cg[j],cb[j])-pchr)>45)?1:0;
-  const outside=new Uint8Array(N),st=[],push=j=>{if(!B[j]&&!outside[j]){outside[j]=1;st.push(j)}};
-  for(let xx=0;xx<cw;xx++){push(xx);push((ch-1)*cw+xx)}for(let yy=0;yy<ch;yy++){push(yy*cw);push(yy*cw+cw-1)}
-  while(st.length){const j=st.pop(),xx=j%cw,yy=(j/cw)|0;if(xx>0)push(j-1);if(xx<cw-1)push(j+1);if(yy>0)push(j-cw);if(yy<ch-1)push(j+cw)}
-  let neu=new Uint8Array(N);for(let j=0;j<N;j++)if(g[j]<45)neu[j]=1;
-  for(let it=0;it<2;it++){const a=neu.slice();for(let yy=1;yy<ch-1;yy++)for(let xx=1;xx<cw-1;xx++){const j=yy*cw+xx;if(!a[j]&&(a[j-1]||a[j+1]||a[j-cw]||a[j+cw]))neu[j]=1}}
-  for(let yy=0;yy<ch;yy++)for(let xx=0;xx<cw;xx++){const mx=S.X0+(x0+(xx+0.5)*ds)*ps,my=S.Y0+(y0+(yy+0.5)*ds)*ps,rr=Math.hypot(mx,my);for(const q of NOM)if(Math.abs(rr-q/2)<0.9){neu[yy*cw+xx]=1;break}} // trykte ringer (kjent geometri) teller ikke
-  const RS=Wn/ds,qx=(rx-x0)/ds-0.5,qy=(ry-y0)/ds-0.5,id=cvm.getContext('2d').createImageData(cw,ch);
-  for(let yy=0;yy<ch;yy++)for(let xx=0;xx<cw;xx++){const j=yy*cw+xx;if(Math.hypot(xx-qx,yy-qy)>RS)continue;
-    if(neu[j]){id.data[4*j+2]=255;id.data[4*j+3]=95;out.blue++}else if(!outside[j]){id.data[4*j]=255;id.data[4*j+3]=115;out.red++}}
-  cvm.getContext('2d').putImageData(id,0,0);out.ok=true;
-  // kantpunkter (som kantbue-kandidatene i hovedappen): skadeceller som grenser til rent papir utenfor, innen båndet 0,7–1,3 × 0,93 R fra markøren.
-  // clean = papiret utenfor er rent (ikke ring/annen skade) → gule; ellers grå (ekskludert).
-  const Ac=0.93*R/(S.aps*ds),lo=0.7*Ac,hi=1.3*Ac,edges=[];
-  for(let yy=1;yy<ch-1;yy++)for(let xx=1;xx<cw-1;xx++){const j=yy*cw+xx;if(neu[j]||outside[j])continue;
-    const nb=[j-1,j+1,j-cw,j+cw];let isEdge=false;for(const n of nb)if(outside[n]&&!neu[n]){isEdge=true;break}if(!isEdge)continue;
-    const dx=xx-qx,dy=yy-qy,dd=Math.hypot(dx,dy);if(dd<lo||dd>hi)continue;
-    let clean=true;for(let k=1;k<=3;k++){const X2=Math.round(xx+dx/dd*k),Y2=Math.round(yy+dy/dd*k);if(X2<0||Y2<0||X2>=cw||Y2>=ch){clean=false;break}const jj=Y2*cw+X2;if(neu[jj]||B[jj]){clean=false;break}}
-    edges.push({x:S.X0+(x0+(xx+0.5)*ds)*S.aps,y:S.Y0+(y0+(yy+0.5)*ds)*S.aps,clean})}
-  out.edges=edges;out.nEdgeClean=edges.filter(e=>e.clean).length;return out}
-function maskFor(){if(!S.help||S.act==null||!S.mk[S.act]||!S.rect)return null;const m=S.mk[S.act],dia=+$('dia').value||6.17,key=m.x.toFixed(2)+':'+m.y.toFixed(2)+':'+dia+':'+S.aw;
-  if(!S._mk||S._mk.key!==key)S._mk={key,m:holeMask(m.x,m.y,dia)};return S._mk.m}
-function drawMask(){if(!S.maskOn)return;const mk=maskFor();if(!mk||!mk.cv)return;cx.save();cx.imageSmoothingEnabled=false;const k=S.view.k*S.aps;
-  cx.drawImage(mk.cv,S.view.ox+(S.X0+mk.x0*S.aps)*S.view.k,S.view.oy+(S.Y0+mk.y0*S.aps)*S.view.k,mk.cw*mk.ds*k,mk.ch*mk.ds*k);cx.restore()}
-/* ===== v9: kantbue og sektorer – port av hovedappens snapOnce/kantbue (35-hullfinning.js), i det rettede mm-rommet =====
-   Samme logikk: skademaske V (1 = skade/innside, −1 = papir utenfor, 0 = nøytral: svart <45 utvidet 2 celler, trykte ringer), kantceller (V=1 med nabo −1) i båndet 0,7–1,3·A rundt senteret
-   (A = 0,93·R = fast kulekantradius), bare FRIE seksjoner (3 celler utover er rent papir), rifter (> 1,04 R) og innoverpresset papir (< 0,80 R) utelukkes, vektet iterativ sirkeltilpasning
-   (vekt 1/(0,05A+|d−A|), 20 iterasjoner × 4 pass), 8 forskjøvne startpunkter + konsensus, dekning i 10°-seksjoner, inlier-antall (±8 % av A).
-   Forskjeller fra hovedappen: starter i markørens posisjon (ingen platåsøk); trykte ringer kommer fra kjent geometri i stedet for ringBands-RANSAC; svart firkant = g<0,45·P i firkantområdet. */
-const ARC_A=0.93,ARC_INNER=0.80,ARC_RIFT=1.04;
-function cellsAt(x,y,dia,wnF){const R=(dia||+$('dia').value||6.17)/2,aps=S.aps,Rpx=R/aps,ds=Math.max(1,Math.round(Rpx/28)),Wn=Math.ceil(Rpx*wnF),rx=(x-S.X0)/aps,ry=(y-S.Y0)/aps,
-  x0=Math.max(0,Math.round(rx-Wn)),y0=Math.max(0,Math.round(ry-Wn)),x1=Math.min(S.aw,Math.round(rx+Wn)),y1=Math.min(S.ah,Math.round(ry+Wn)),w=x1-x0,h=y1-y0;
-  if(w<12||h<12||Rpx<3)return null;const D=S.ana.getContext('2d').getImageData(x0,y0,w,h).data,cw=Math.ceil(w/ds),ch=Math.ceil(h/ds),N=cw*ch,cr=new Float32Array(N),cg=new Float32Array(N),cb=new Float32Array(N),cnt=new Uint16Array(N),g=new Float32Array(N);
-  for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){const i=(yy*w+xx)*4,j=((yy/ds)|0)*cw+((xx/ds)|0);cr[j]+=D[i];cg[j]+=D[i+1];cb[j]+=D[i+2];cnt[j]++}
-  for(let j=0;j<N;j++){const n=cnt[j]||1;cr[j]/=n;cg[j]/=n;cb[j]/=n;g[j]=0.299*cr[j]+0.587*cg[j]+0.114*cb[j]}
-  const srt=Float32Array.from(g).sort(),P=srt[Math.floor(N*0.9)];if(P<110)return {fail:'mørkt'};
-  const lim=srt[Math.floor(N*0.7)];let pr=0,pg=0,pb=0,pn=0;for(let j=0;j<N;j++)if(g[j]>=lim){pr+=cr[j];pg+=cg[j];pb+=cb[j];pn++}pr/=pn;pg/=pn;pb/=pn;
-  const pchr=Math.max(pr,pg,pb)-Math.min(pr,pg,pb),B=new Uint8Array(N);
-  for(let j=0;j<N;j++)B[j]=((Math.abs(cr[j]-pr)+Math.abs(cg[j]-pg)+Math.abs(cb[j]-pb))>75||(Math.max(cr[j],cg[j],cb[j])-Math.min(cr[j],cg[j],cb[j])-pchr)>45)?1:0;
-  const out=new Uint8Array(N),st=[],push=j=>{if(!B[j]&&!out[j]){out[j]=1;st.push(j)}};
-  for(let xx=0;xx<cw;xx++){push(xx);push((ch-1)*cw+xx)}for(let yy=0;yy<ch;yy++){push(yy*cw);push(yy*cw+cw-1)}
-  while(st.length){const j=st.pop(),xx=j%cw,yy=(j/cw)|0;if(xx>0)push(j-1);if(xx<cw-1)push(j+1);if(yy>0)push(j-cw);if(yy<ch-1)push(j+cw)}
-  let neu=new Uint8Array(N);for(let j=0;j<N;j++)if(g[j]<45)neu[j]=1;
-  for(let it=0;it<2;it++){const a=neu.slice();for(let yy=1;yy<ch-1;yy++)for(let xx=1;xx<cw-1;xx++){const j=yy*cw+xx;if(!a[j]&&(a[j-1]||a[j+1]||a[j-cw]||a[j+cw]))neu[j]=1}}
-  for(let yy=0;yy<ch;yy++)for(let xx=0;xx<cw;xx++){const mx=S.X0+(x0+(xx+0.5)*ds)*aps,my=S.Y0+(y0+(yy+0.5)*ds)*aps,rr=Math.hypot(mx,my),j=yy*cw+xx;
-    for(const q of NOM)if(Math.abs(rr-q/2)<0.9){neu[j]=1;break}
-    if(Math.abs(mx)<14&&my>-45&&my<-16&&g[j]<0.45*P)neu[j]=1}
-  const Rc=Rpx/ds,RS=1.45*Rc,qx=(rx-x0)/ds-0.5,qy=(ry-y0)/ds-0.5,V=new Int8Array(N);
-  for(let yy=0;yy<ch;yy++)for(let xx=0;xx<cw;xx++){const j=yy*cw+xx;V[j]=(neu[j]||Math.hypot(xx-qx,yy-qy)>RS)?0:(out[j]?-1:1)}
-  return {V,neu,B,cw,ch,ds,x0,y0,Rc,qx,qy,R,P}}
-const cellMm=(C,xx,yy)=>[S.X0+(C.x0+(xx+0.5)*C.ds)*S.aps,S.Y0+(C.y0+(yy+0.5)*C.ds)*S.aps];
-function collect(C,ax,ay){const {V,neu,B,cw,ch,Rc}=C,A=ARC_A*Rc,lo=0.7*A,hi=1.3*A,hiR=ARC_RIFT*Rc,loR=ARC_INNER*Rc,e=[],xr=[],rf=[],ri=[];
-  const clean=(x,y,ux,uy)=>{for(let k=1;k<=3;k++){const X2=Math.round(x+ux*k),Y2=Math.round(y+uy*k);if(X2<0||Y2<0||X2>=cw||Y2>=ch)return false;const jj=Y2*cw+X2;if(neu[jj]||B[jj])return false}return true};
-  for(let y=1;y<ch-1;y++)for(let x=1;x<cw-1;x++){const j=y*cw+x;if(V[j]===1&&(V[j-1]===-1||V[j+1]===-1||V[j-cw]===-1||V[j+cw]===-1)){const dx=x-ax,dy=y-ay,dd=Math.hypot(dx,dy);
-    if(dd>=lo&&dd<=hi){if(!clean(x,y,dx/dd,dy/dd))xr.push([x,y]);else if(dd>hiR)rf.push([x,y]);else if(dd<loR)ri.push([x,y]);else e.push([x,y])}}}
-  return {e,xr,rf,ri}}
-function arcFitCells(C,bx,by){const Rc=C.Rc,A=ARC_A*Rc;
-  const fit=(c0x,c0y)=>{let fx=c0x,fy=c0y,col=null;
-    for(let pass=0;pass<4;pass++){col=collect(C,fx,fy);const ax=fx,ay=fy;if(col.e.length<8)break;
-      for(let it=0;it<20;it++){let sx=0,sy=0,sw=0;for(const [px,py] of col.e){const dx=px-fx,dy=py-fy,dd=Math.hypot(dx,dy)||1e-6,wt=1/(0.05*A+Math.abs(dd-A));sx+=wt*(px-A*dx/dd);sy+=wt*(py-A*dy/dd);sw+=wt}fx=sx/sw;fy=sy/sw}
-      if(Math.hypot(fx-ax,fy-ay)<0.03*Rc)break}
-    let inl=0;if(col)for(const [px,py] of col.e)if(Math.abs(Math.hypot(px-fx,py-fy)-A)<0.08*A)inl++;return {x:fx,y:fy,inl,col}};
-  let best=fit(bx,by);const fits=[best];
-  for(const [ux,uy] of [[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]]){const f=fit(bx+ux*0.3*Rc,by+uy*0.3*Rc);fits.push(f);if(f.inl>best.inl+1)best=f}
-  let sw=0,sx=0,sy=0;const th=0.8*best.inl;for(const f of fits){const w=Math.max(0,f.inl-th);if(w>0&&Math.hypot(f.x-best.x,f.y-best.y)<0.35*Rc){sw+=w;sx+=w*f.x;sy+=w*f.y}}
-  const cx0=sw>0?sx/sw:best.x,cy0=sw>0?sy/sw:best.y,E=best.col?best.col.e:[];let cov=0;
-  if(E.length>=8){const sec=new Uint8Array(36);for(const [px,py] of E)sec[Math.floor(((Math.atan2(py-cy0,px-cx0)+Math.PI)/(2*Math.PI))*36)%36]=1;cov=sec.reduce((u,v)=>u+v,0)*10}
-  return {x:cx0,y:cy0,cov,inl:best.inl,nE:E.length,E,col:best.col}}
-/* sektorer langs den AKTIVE ringen (markørens posisjon), 12 × 30°: signert avvik kant − A (+ = kant utenfor ringens kantradius, − = innenfor), median over frie kantpunkter; pålitelig sektor = ≥ 4 frie kantpunkter */
-function sectorsAt(x,y,dia,wide){const C0=S.ana?cellsAt(x,y,dia,wide?2.3:1.5):null,sec=Array.from({length:12},()=>({d:[]}));
-  if(C0&&!C0.fail){const col=collect(C0,C0.qx,C0.qy),A=ARC_A*C0.Rc,cm=C0.ds*S.aps;for(const [px,py] of col.e){const dx=px-C0.qx,dy=py-C0.qy,k=Math.floor(((Math.atan2(dy,dx)+Math.PI)/(2*Math.PI))*12)%12;sec[k].d.push((Math.hypot(dx,dy)-A)*cm)}}
-  const sectors=sec.map((q,k)=>{const n=q.d.length;if(n<4)return {k,n,rel:false};const s2=q.d.slice().sort((a,b)=>a-b);return {k,n,rel:true,d:s2[n>>1]}}); // k=0: vinkel −180…−150° (y ned)
-  const rel=sectors.filter(q=>q.rel);let hint=null,med=null;
-  if(rel.length)med=rel.map(q=>Math.abs(q.d)).sort((a,b)=>a-b)[rel.length>>1];
-  if(rel.length>=3){ // robust (Tukey) tilpasning d_k = sx·cosθ + sy·sinθ + c  → flytt markøren (sx,sy)
-    const th=q=>-Math.PI+(q.k+0.5)/12*2*Math.PI;let p=[0,0,0],w=rel.map(()=>1);
-    for(let it=0;it<12;it++){const M=[[0,0,0],[0,0,0],[0,0,0]],b=[0,0,0];rel.forEach((q,i)=>{const u=[Math.cos(th(q)),Math.sin(th(q)),1];for(let a=0;a<3;a++){for(let c=0;c<3;c++)M[a][c]+=w[i]*u[a]*u[c];b[a]+=w[i]*u[a]*q.d}});
-      for(let a=0;a<3;a++)M[a][a]+=1e-6;const sol=solve(M,b);if(!sol)break;p=[sol[0],sol[1],sol[2]];
-      const res=rel.map(q=>q.d-(p[0]*Math.cos(th(q))+p[1]*Math.sin(th(q))+p[2])),ms=res.map(Math.abs).sort((a,b)=>a-b)[res.length>>1]||0.01,c=4.685*Math.max(1.4826*ms,0.03);w=res.map(v=>Math.abs(v)<c?(1-(v/c)**2)**2:0)}
-    hint={x:p[0],y:p[1],mm:Math.hypot(p[0],p[1])}}
-  return {sectors,nSec:rel.length,medAbs:med,hint}}
-/* snapPoint-aktig gjentakelse: ny tilpasning fra forrige resultat (≤3 runder, maks 0,5 R fra start), og utvidet utsnitt (2,3 R) for åpne/revne hull der innsiden regnes som papir */
-function arcAnalysis(x,y,dia){const R=(dia||+$('dia').value||6.17)/2;if(!S.ana)return {ok:false,why:'ingen bilde',sectors:[],nSec:0};
-  const tryW=wnF=>{let C=cellsAt(x,y,dia,wnF);if(!C)return null;if(C.fail)return {fail:C.fail};let f=arcFitCells(C,C.qx,C.qy);
-    if(f.nE>=8){let [mx,my]=cellMm(C,f.x,f.y);for(let it=0;it<3;it++){if(Math.hypot(mx-x,my-y)>0.5*R)break;const C2=cellsAt(mx,my,dia,wnF);if(!C2||C2.fail)break;const f2=arcFitCells(C2,C2.qx,C2.qy);if(f2.nE<8)break;const [m2x,m2y]=cellMm(C2,f2.x,f2.y);
-        if(Math.hypot(m2x-x,m2y-y)>0.5*R)break;const mv=Math.hypot(m2x-mx,m2y-my);C=C2;f=f2;mx=m2x;my=m2y;if(mv<0.02*R)break}}
-    const [fx,fy]=cellMm(C,f.x,f.y);return {C,f,fx,fy}};
-  let r=tryW(1.5),wide=false;const good=q=>q&&q.f&&q.f.nE>=8&&q.f.cov>=90;if(!good(r)){const r2=tryW(2.3);if(good(r2)){r=r2;wide=true}}
-  if(!r||!r.f)return {ok:false,why:r&&r.fail?'for mørkt utsnitt':'ingen kant',sectors:[],nSec:0};
-  const move=Math.hypot(r.fx-x,r.fy-y),valid=r.f.cov>=100&&r.f.inl>=12&&move<0.5*R;
-  const SE=sectorsAt(x,y,dia,wide),{sectors,nSec,medAbs,hint}=SE;
-  return {ok:true,valid,wide,cov:r.f.cov,inl:r.f.inl,nE:r.f.nE,fit:{x:r.fx,y:r.fy},move,sectors,nSec,medAbs,hint}}
-let helpTimer=null;
-const ARROWS=['→','↘','↓','↙','←','↖','↑','↗'],arrowFor=(dx,dy)=>ARROWS[((Math.round(Math.atan2(dy,dx)/(Math.PI/4))%8)+8)%8];
-function drawHelp(){if(!S.help||S.act==null||!S.mk[S.act]||!S.rect||!S.ana)return;const m=S.mk[S.act],dia=+$('dia').value||6.17,R=dia/2,key=S.act+':'+m.x.toFixed(2)+':'+m.y.toFixed(2)+':'+dia;
-  if(!S._ah||S._ah.key!==key){S._ah={key,light:sectorsAt(m.x,m.y,dia,false),heavy:null};clearTimeout(helpTimer);
-    helpTimer=setTimeout(()=>{const q=S.mk[S.act];if(!q||!S._ah||S._ah.key!==key)return;S._ah.heavy=arcAnalysis(q.x,q.y,dia);draw()},140)}
-  const H=S._ah.heavy,res=H&&H.ok?H:null,SE=res||S._ah.light; // utsatt analyse (kantbue, evt. utvidet utsnitt) overstyrer den lette når den er ferdig
-  if(SE&&SE.sectors){const [a,b]=toScr(m.x,m.y),rr=R*S.view.k+4*S.dpr;cx.save();cx.lineCap='butt';cx.lineWidth=5*S.dpr;
-    for(const q of SE.sectors){if(!q.rel)continue;const t0=-Math.PI+q.k/12*2*Math.PI,t1=t0+Math.PI/6,ad=Math.abs(q.d);cx.strokeStyle=ad<=0.15?'#2fe07a':ad<=0.30?'#ffd600':'#ff3b30';cx.beginPath();cx.arc(a,b,rr,t0+0.02,t1-0.02);cx.stroke()}cx.restore()}
-  if(S.sug&&res&&res.valid){const [a,b]=toScr(res.fit.x,res.fit.y);cx.save();cx.setLineDash([6*S.dpr,5*S.dpr]);cx.strokeStyle='rgba(255,255,255,.85)';cx.lineWidth=1.5*S.dpr;cx.beginPath();cx.arc(a,b,R*S.view.k,0,7);cx.stroke();cx.restore()}
-  const t1=`${SE.nSec}/12 sektorer`+(SE.medAbs!=null?` · ±${fmt(SE.medAbs,1)} mm`:''),
-    t2=SE.hint?`sektorer: flytt ${fmt(SE.hint.mm,1)} mm ${arrowFor(SE.hint.x,SE.hint.y)}`:'sektorer: for få',
-    t3=!H?'kantbue: beregner …':res&&res.valid?`kantbue: ${fmt(res.move,1)} mm ${arrowFor(res.fit.x-m.x,res.fit.y-m.y)} (${res.cov}°, ${res.inl} pkt)`:'kantbue: for lite ren kant – sett for hånd',t4='eksperimentell';
-  cx.font=(13*S.dpr)+'px sans-serif';const L=[t1,t2,t3,t4],wd=Math.max(...L.map(t=>cx.measureText(t).width))+16*S.dpr,x0=cv.width-wd-6*S.dpr;
-  cx.fillStyle='rgba(0,0,0,.62)';cx.fillRect(x0,6*S.dpr,wd,72*S.dpr);L.forEach((t,i)=>{cx.fillStyle=i===3?'#93a1ad':i===2&&!(res&&res.valid)&&H?'#e0a526':'#fff';cx.fillText(t,x0+8*S.dpr,(22+i*16)*S.dpr)})}
+  report()}
+/* ===== Bildefilter (kun visning på skjermen): port av hovedappens LUT (gamma → kontrast → invert; gråtone via lysstyrke).
+   Påvirker ikke ringdeteksjon, markørposisjoner, mm-koordinater eller CTC. Under glidebryter-dra filtreres en nedskalert forhåndsvisning (≤ 1000 px); full oppløsning ved slipp. ===== */
+const FD={inv:false,gam:1,con:100,gray:false},F=Object.assign({},FD);
+const filtActive=()=>F.inv||F.gam!==1||F.con!==100||F.gray;
+function filterLut(f){const lut=new Uint8ClampedArray(256),cf=f.con/100;for(let i=0;i<256;i++){let v=Math.pow(i/255,1/f.gam);v=((v-0.5)*cf+0.5)*255;v=Math.max(0,Math.min(255,v));if(f.inv)v=255-v;lut[i]=v}return lut}
+function filterData(d,f){const lut=filterLut(f),n=d.length;
+  if(!f.gray){for(let j=0;j<n;j+=4){d[j]=lut[d[j]];d[j+1]=lut[d[j+1]];d[j+2]=lut[d[j+2]]}}
+  else{for(let j=0;j<n;j+=4){const L=0.299*d[j]+0.587*d[j+1]+0.114*d[j+2];d[j]=d[j+1]=d[j+2]=lut[L|0]}}}
+const fkey=()=>[F.inv?1:0,F.gam,F.con,F.gray?1:0].join('|'),FPV={},FFULL={};let fTimer=0;
+function filteredOf(src,cache){const key=fkey();if(cache.c&&cache.key===key&&cache.src===src)return cache.c;
+  const c=(cache.c&&cache.src===src)?cache.c:document.createElement('canvas');if(c.width!==src.width||c.height!==src.height){c.width=src.width;c.height=src.height}
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0);const im=x.getImageData(0,0,c.width,c.height);filterData(im.data,F);x.putImageData(im,0,0);cache.c=c;cache.key=key;cache.src=src;return c}
+function smallRect(){if(S._small&&S._small.src===S.rect)return S._small.c;const k=Math.min(1,1000/Math.max(S.rw,S.rh)),c=document.createElement('canvas');c.width=Math.round(S.rw*k);c.height=Math.round(S.rh*k);c.getContext('2d').drawImage(S.rect,0,0,c.width,c.height);S._small={src:S.rect,c};return c}
+function viewSrc(){if(!S.rect)return null;
+  if(!filtActive()){if(FFULL.c||FPV.c){FFULL.c=FPV.c=null;FFULL.key=FPV.key=null;S._small=null}return S.rect} // nøytralt filter: nøyaktig originalen, og minnet frigjøres
+  if(!S.fdrag&&FFULL.c&&FFULL.key===fkey()&&FFULL.src===S.rect)return FFULL.c;
+  return filteredOf(smallRect(),FPV)}
+function scheduleFull(){clearTimeout(fTimer);fTimer=setTimeout(()=>{if(!filtActive()||!S.rect||S.fdrag)return;const t0=performance.now();filteredOf(S.rect,FFULL);S.fullMs=performance.now()-t0;draw()},50)}
+function filtChanged(drag){S.fdrag=!!drag;$('tglFilt').classList.toggle('on',filtActive());draw();if(!drag)scheduleFull()}
+function syncFilt(){$('f_gam').value=F.gam;$('f_gamv').textContent=fmt(F.gam,2);$('f_con').value=F.con;$('f_conv').textContent=F.con;$('f_inv').classList.toggle('on',F.inv);$('f_gray').classList.toggle('on',F.gray);$('tglFilt').classList.toggle('on',filtActive())}
 function result(){const a=S.mk[0],b=S.mk[1];if(!a||!b||!S.res||!S.res.ok)return null;const ctc=Math.hypot(a.x-b.x,a.y-b.y),moa=ctc/MM_PER_MOA_100,us=0.01*ctc,up=0.4,u=Math.hypot(us,up);return {ctc,moa,u,us,up}}
 const fmt=(v,d)=>v.toFixed(d).replace('.',',');
 function report(){const e=$('res'),r=result();if(!S.res||!S.res.ok){e.textContent='Ingen skala.';return}
@@ -372,11 +259,13 @@ function updateMode(){let t;
   $('mode').textContent=t;$('b1').classList.toggle('on',S.act===0);$('b2').classList.toggle('on',S.act===1);$('bpan').classList.toggle('on',S.act==null)}
 function setAct(i){g=null;S.act=i;updateMode();draw()}
 $('res').onclick=()=>$('res').classList.toggle('open');$('b1').onclick=()=>setAct(S.act===0?null:0);$('b2').onclick=()=>setAct(S.act===1?null:1);$('bpan').onclick=()=>setAct(null);$('fit').onclick=()=>{fitView();draw()};$('dia').oninput=draw;
+$('tglFilt').onclick=()=>{const o=$('fpanel').style.display==='none';$('fpanel').style.display=o?'block':'none';$('tglFilt').classList.toggle('open',o);resize()};
+$('f_close').onclick=()=>{$('fpanel').style.display='none';$('tglFilt').classList.remove('open');resize()};
+$('f_inv').onclick=()=>{F.inv=!F.inv;syncFilt();filtChanged(false)};$('f_gray').onclick=()=>{F.gray=!F.gray;syncFilt();filtChanged(false)};
+$('f_reset').onclick=()=>{Object.assign(F,FD);syncFilt();filtChanged(false)};
+for(const [id,key] of [['f_gam','gam'],['f_con','con']]){const el=$(id);el.addEventListener('input',()=>{F[key]=+el.value;syncFilt();filtChanged(true)});el.addEventListener('change',()=>{F[key]=+el.value;syncFilt();filtChanged(false)})}
 $('tglRing').onclick=()=>{S.showRing=!S.showRing;draw()};
-$('tglHelp').onclick=()=>{S.help=!S.help;$('tglHelp').classList.toggle('on',S.help);$('tglSug').style.display=S.help?'block':'none';$('tglMask').style.display=S.help?'block':'none';draw()};
-$('tglMask').onclick=()=>{S.maskOn=!S.maskOn;$('tglMask').classList.toggle('on',S.maskOn);draw()};
-$('tglSug').onclick=()=>{S.sug=!S.sug;$('tglSug').classList.toggle('on',S.sug);draw()};
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>loadFromImage(img);img.src=URL.createObjectURL(f)};
 window.addEventListener('resize',resize);window.addEventListener('orientationchange',()=>setTimeout(resize,200));if(window.ResizeObserver)new ResizeObserver(resize).observe($('stage'));if(window.visualViewport)visualViewport.addEventListener('resize',resize);resize();
-updateMode();window.NCM={arcAnalysis,sectorsAt,cellsAt,rebuild:async o=>{const r=await buildRect(o);draw();return r},S,fitScore,fitBest,fitDetail,drawHelp,holeMask,setAct,loadFromImage,placeMarker,result,detectRings,identify,homFit,setAct,resize,fitView,draw};
+updateMode();window.NCM={rebuild:async o=>{const r=await buildRect(o);draw();return r},S,F,FD,filtActive,filterLut,filterData,filteredOf,viewSrc,smallRect,FPV,FFULL,syncFilt,filtChanged,setAct,loadFromImage,placeMarker,result,detectRings,identify,homFit,resize,fitView,draw};
 </script></body></html>
