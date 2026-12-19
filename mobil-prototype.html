@@ -16,10 +16,10 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 #cv{position:absolute;left:0;top:0;display:block;touch-action:none}
 #info{padding:3px 8px;background:var(--card);font-size:12px;line-height:1.25;color:var(--mut);min-height:1.4em}
 #info b{color:#ffd400}
-#fpanel{padding:1px 8px 2px;background:var(--card);border-bottom:1px solid #2a3540}.frow{display:flex;gap:6px;align-items:center;padding:1px 0}.frow button{min-height:30px;padding:1px 8px;font-size:13px;flex:0 0 auto}.frow label{display:flex;align-items:center;gap:6px;font-size:12px;width:100%}.frow input[type=range]{flex:1 1 auto;min-width:0;height:26px;margin:0}.frow span{min-width:34px;text-align:right}#tglFilt.open{border-color:#7fb4ff}.fopen #stage{min-height:28dvh;min-height:28vh}.fnote{font-size:11px;color:var(--mut);padding:0 0 2px}.frow button.on{background:var(--acc);border-color:var(--acc);color:#fff}#res{padding:4px 8px;background:var(--card);border-top:1px solid #2a3540;font-size:12px}
+#fpanel{padding:1px 8px 2px;background:var(--card);border-bottom:1px solid #2a3540}.frow{display:flex;gap:6px;align-items:center;padding:1px 0}.frow button{min-height:30px;padding:1px 8px;font-size:13px;flex:0 0 auto}.frow label{display:flex;align-items:center;gap:6px;font-size:12px;width:100%}.frow input[type=range]{flex:1 1 auto;min-width:0;height:26px;margin:0}.frow span{min-width:34px;text-align:right}#tglFilt.open{border-color:#7fb4ff}.fopen #stage{min-height:28dvh;min-height:28vh}.fnote{font-size:11px;color:var(--mut);padding:0 0 2px}.frow button.on{background:var(--acc);border-color:var(--acc);color:#fff}#res{padding:3px 8px;background:var(--card);border-top:1px solid #2a3540;font-size:12px}
 #res .sm{display:block;line-height:1.3;color:var(--mut)}#res{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
 #det{display:none;position:absolute;left:0;right:0;bottom:0;max-height:min(40dvh,260px);max-height:min(40vh,260px);overflow:auto;background:#1f2a34;border-top:1px solid #3a4b5a;padding:8px 10px;font-size:13px;line-height:1.4;color:var(--fg);touch-action:pan-y;z-index:5}#det small{display:block;color:var(--mut);margin-top:4px}#res u{text-decoration:none;color:#7fb4ff}
-#res .big{font-size:18px;font-weight:600}#res small{color:var(--mut)}
+#res .sm1{display:block;font-size:13px;line-height:1.3;color:var(--fg)}#res small{color:var(--mut)}
 .row{display:flex;gap:6px;padding:4px 8px;align-items:center;flex-wrap:nowrap}.row label{display:flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap}
 input[type=number]{width:56px;font-size:14px;background:#0c1116;color:var(--fg);border:1px solid #33414d;border-radius:6px;padding:6px}
 .warn{color:var(--warn)}.bad{color:var(--bad)}
@@ -206,7 +206,7 @@ function draw(){const W=cv.width,H=cv.height;cx.setTransform(1,0,0,1,0,0);cx.fil
   if(S.res&&S.res.ok&&S.showRing){cx.strokeStyle=S.ringStyle||'rgba(60,200,255,.7)';cx.lineWidth=1.5*S.dpr;for(const r of NOM){const [a,b]=toScr(0,0);cx.beginPath();cx.arc(a,b,r/2*S.view.k,0,7);cx.stroke()}}
   const dia=S.ring;S.mk.forEach((m,i)=>{if(!m)return;const [a,b]=toScr(m.x,m.y),r=dia/2*S.view.k;if(S.ref){cx.lineWidth=1*S.dpr;cx.strokeStyle='rgba(255,255,255,.75)';cx.beginPath();cx.arc(a,b,2.5*S.view.k,0,7);cx.stroke()}cx.lineWidth=S.lw*S.dpr;cx.strokeStyle=i===S.act?'#ffd400':'#ff7a1a';cx.beginPath();cx.arc(a,b,r,0,7);cx.stroke();
     cx.beginPath();cx.moveTo(a-r*0.5,b);cx.lineTo(a+r*0.5,b);cx.moveTo(a,b-r*0.5);cx.lineTo(a,b+r*0.5);cx.stroke();cx.fillStyle=cx.strokeStyle;cx.font=(13*S.dpr)+'px sans-serif';cx.fillText(String(i+1),a+r+4,b-r)});
-  report()}
+  drawCtc();report()}
 /* ===== Bildefilter (kun visning på skjermen): port av hovedappens LUT (gamma → kontrast → invert; gråtone via lysstyrke).
    Påvirker ikke ringdeteksjon, markørposisjoner, mm-koordinater eller CTC. Under glidebryter-dra filtreres en nedskalert forhåndsvisning (≤ 1000 px); full oppløsning ved slipp. ===== */
 const FD={inv:false,gam:1,con:100,gray:false},F=Object.assign({},FD);
@@ -227,11 +227,23 @@ function viewSrc(){if(!S.rect)return null;
 function scheduleFull(){clearTimeout(fTimer);fTimer=setTimeout(()=>{if(!filtActive()||!S.rect||S.fdrag)return;const t0=performance.now();filteredOf(S.rect,FFULL);S.fullMs=performance.now()-t0;draw()},50)}
 function filtChanged(drag){S.fdrag=!!drag;$('tglFilt').classList.toggle('on',filtActive());draw();if(!drag)scheduleFull()}
 function syncFilt(){$('f_gam').value=F.gam;$('f_gamv').textContent=fmt(F.gam,2);$('f_con').value=F.con;$('f_conv').textContent=F.con;$('f_inv').classList.toggle('on',F.inv);$('f_gray').classList.toggle('on',F.gray);$('tglFilt').classList.toggle('on',filtActive())}
+/* CTC-linje mellom markørene (sentrum til sentrum) som i hovedappen: tynn magenta linje utenfor ringene, tekst «11,17 mm · 0,38 MOA» midt på linja (rotert, aldri opp ned),
+   ev. forskjøvet vinkelrett ut av ringene når linja er kort, og alltid holdt innenfor synlig bildefelt. Tegnes bare; fanger ingen berøring. */
+function drawCtc(){const a=S.mk[0],b=S.mk[1],q=result();if(!a||!b||!q)return;const A=toScr(a.x,a.y),B=toScr(b.x,b.y),dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy);if(L<1)return;
+  const ux=dx/L,uy=dy/L,r=S.ring/2*S.view.k,d=S.dpr;cx.save();
+  if(L>2*r+2*d){cx.strokeStyle='rgba(255,77,210,.9)';cx.lineWidth=1.2*d;cx.beginPath();cx.moveTo(A[0]+ux*r,A[1]+uy*r);cx.lineTo(B[0]-ux*r,B[1]-uy*r);cx.stroke()}
+  const txt=`${fmt(q.ctc,2)} mm · ${fmt(q.moa,2)} MOA`;cx.font=`bold ${15*d}px sans-serif`;const tw=cx.measureText(txt).width,h=22*d,free=L-2*r;
+  let ang=Math.atan2(dy,dx);if(ang>Math.PI/2||ang<-Math.PI/2)ang+=Math.PI; // lesbar
+  let nx=-uy,ny=ux;if(ny>0){nx=-nx;ny=-ny} // vinkelrett, oppover på skjermen
+  const off=free>=tw+12*d?0:(r+h/2+5*d);let px=(A[0]+B[0])/2+nx*off,py=(A[1]+B[1])/2+ny*off;
+  const co=Math.abs(Math.cos(ang)),si=Math.abs(Math.sin(ang)),hw=co*(tw/2+6*d)+si*h/2,hh=si*(tw/2+6*d)+co*h/2;
+  px=Math.max(hw+3*d,Math.min(cv.width-hw-3*d,px));py=Math.max(hh+3*d,Math.min(cv.height-hh-3*d,py));
+  cx.translate(px,py);cx.rotate(ang);cx.fillStyle='rgba(0,0,0,.72)';cx.fillRect(-tw/2-6*d,-h/2,tw+12*d,h);cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(txt,0,1*d);cx.restore()}
 function result(){const a=S.mk[0],b=S.mk[1];if(!a||!b||!S.res||!S.res.ok)return null;const ctc=Math.hypot(a.x-b.x,a.y-b.y),moa=ctc/MM_PER_MOA_100,us=0.01*ctc,up=0.4,u=Math.hypot(us,up);return {ctc,moa,u,us,up}}
 const fmt=(v,d)=>v.toFixed(d).replace('.',',');
 function report(){const e=$('res'),r=result();if(!S.res||!S.res.ok){e.textContent='Ingen skala.';return}
   if(!r){e.innerHTML='<span class="sm">Zoom inn, velg Hull 1 og trykk på hullet.</span>';$('det').style.display='none';return}
-  e.innerHTML=`<div class="big">CTC ${fmt(r.ctc,2)} mm · ${fmt(r.moa,2)} MOA</div><span class="sm">Veiledende ±${fmt(r.u,1)} mm${S.res.nRings<3?' · <b class="warn">bare '+S.res.nRings+' ringer</b>':''} · <u>detaljer</u></span>`;$('det').innerHTML=`Skala fra ringene (avvik mot ramme målt +0,7 %, n = 4): ±${fmt(r.us,2)} mm. Plassering av to hull ±${fmt(r.up,1)} mm (antatt). Ringen skal ligge innenfor ytterkanten av skadene. Dommerne avgjør offisielt.<small>Trykk for å lukke.</small>`;placeDet()}
+  e.innerHTML=`<span class="sm1">Veiledende ±${fmt(r.u,1)} mm · ${fmt(r.moa,2)} MOA${S.res.nRings<3?' · <b class="warn">bare '+S.res.nRings+' ringer</b>':''} · <u>detaljer</u></span>`;$('det').innerHTML=`Skala fra ringene (avvik mot ramme målt +0,7 %, n = 4): ±${fmt(r.us,2)} mm. Plassering av to hull ±${fmt(r.up,1)} mm (antatt). Ringen skal ligge innenfor ytterkanten av skadene. Dommerne avgjør offisielt.<small>Trykk for å lukke.</small>`;placeDet()}
 /* interaksjon (v4): modus = aktiv markør (0/1) eller ingen (null = flytt bilde).
    Aktiv markør: kort trykk plasserer markøren der man trykket; ett-fingers DRAG hvor som helst flytter markøren relativt (finger × DAMP),
    visningen flyttes aldri av ett-fingers drag. Ingen markør: drag panorerer, trykk gjør ingenting. To fingre klyper/panorerer alltid. */
