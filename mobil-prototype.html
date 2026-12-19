@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="no"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Nidaros CTC mobil – prototype</title>
 <style>
 :root{--bg:#10151a;--fg:#e8eef2;--mut:#93a1ad;--acc:#2f9e63;--warn:#e0a526;--bad:#e5484d;--card:#1a222a}
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 input{-webkit-user-select:text;user-select:text}
 body,#app,#stage,#cv{touch-action:none}button,label.btn{touch-action:manipulation}html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif;overscroll-behavior:none}
-#app{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:640px;margin:0 auto}
+#app{position:relative;display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:640px;margin:0 auto}
 header{padding:4px 8px;display:flex;gap:6px;align-items:center;flex-wrap:nowrap}
 header b{font-size:14px;white-space:nowrap}.tag{background:#d32f2f;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px}
 button,label.btn{background:var(--card);color:var(--fg);border:1px solid #33414d;border-radius:8px;padding:6px 10px;font:inherit;min-height:40px;white-space:nowrap}
@@ -16,8 +16,9 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 #cv{position:absolute;left:0;top:0;display:block;touch-action:none}
 #info{padding:3px 8px;background:var(--card);font-size:12px;line-height:1.25;color:var(--mut);min-height:1.4em}
 #info b{color:#ffd400}
-#fpanel{padding:2px 8px 4px;background:var(--card);border-bottom:1px solid #2a3540}.frow{display:flex;gap:6px;align-items:center;padding:2px 0}.frow button{min-height:34px;padding:2px 8px;font-size:13px;flex:0 0 auto}.frow label{display:flex;align-items:center;gap:6px;font-size:12px;width:100%}.frow input[type=range]{flex:1 1 auto;min-width:0;height:28px}.frow span{min-width:34px;text-align:right}#tglFilt.open{border-color:#7fb4ff}#res{padding:4px 8px;background:var(--card);border-top:1px solid #2a3540;font-size:12px}
-#res .sm{display:block;line-height:1.3;color:var(--mut)}#res .det{display:none;line-height:1.3;color:var(--mut);margin-top:2px}#res.open .det{display:block}#res u{text-decoration:none;color:#7fb4ff}
+#fpanel{padding:1px 8px 2px;background:var(--card);border-bottom:1px solid #2a3540}.frow{display:flex;gap:6px;align-items:center;padding:1px 0}.frow button{min-height:30px;padding:1px 8px;font-size:13px;flex:0 0 auto}.frow label{display:flex;align-items:center;gap:6px;font-size:12px;width:100%}.frow input[type=range]{flex:1 1 auto;min-width:0;height:26px;margin:0}.frow span{min-width:34px;text-align:right}#tglFilt.open{border-color:#7fb4ff}.fopen #stage{min-height:28dvh;min-height:28vh}.fnote{font-size:11px;color:var(--mut);padding:0 0 2px}.frow button.on{background:var(--acc);border-color:var(--acc);color:#fff}#res{padding:4px 8px;background:var(--card);border-top:1px solid #2a3540;font-size:12px}
+#res .sm{display:block;line-height:1.3;color:var(--mut)}#res{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+#det{display:none;position:absolute;left:0;right:0;bottom:0;max-height:min(40dvh,260px);max-height:min(40vh,260px);overflow:auto;background:#1f2a34;border-top:1px solid #3a4b5a;padding:8px 10px;font-size:13px;line-height:1.4;color:var(--fg);touch-action:pan-y;z-index:5}#det small{display:block;color:var(--mut);margin-top:4px}#res u{text-decoration:none;color:#7fb4ff}
 #res .big{font-size:18px;font-weight:600}#res small{color:var(--mut)}
 .row{display:flex;gap:6px;padding:4px 8px;align-items:center;flex-wrap:nowrap}.row label{display:flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap}
 input[type=number]{width:56px;font-size:14px;background:#0c1116;color:var(--fg);border:1px solid #33414d;border-radius:6px;padding:6px}
@@ -29,12 +30,15 @@ input[type=number]{width:56px;font-size:14px;background:#0c1116;color:var(--fg);
 <div id="info"><b id="mode"></b> <span id="stat">· velg bilde av norsk 100 m-skive</span></div>
 <div id="fpanel" style="display:none"><div class="frow"><button id="f_inv">Inverter</button><button id="f_gray">Gråtone</button><button id="f_reset">Nullstill</button><button id="f_close">Lukk</button></div>
 <div class="frow"><label>Gamma <input id="f_gam" type="range" min="0.4" max="3" step="0.05" value="1"><span id="f_gamv">1,00</span></label></div>
-<div class="frow"><label>Kontrast <input id="f_con" type="range" min="50" max="400" step="10" value="100"><span id="f_conv">100</span> %</label></div></div>
+<div class="frow"><label>Kontrast <input id="f_con" type="range" min="50" max="400" step="10" value="100"><span id="f_conv">100</span> %</label></div>
+<div class="frow"><label title="Kun visning: påvirker verken CTC, skala eller ringtilpasning">Ring <input id="r_sz" type="range" min="3" max="9" step="0.01" value="6.17"><span id="r_szv">6,17</span> mm</label><button id="r_reset" title="Tilbake til 6,17 mm">6,17</button></div>
+<div class="frow"><label>Linje <input id="r_lw" type="range" min="1" max="4" step="0.5" value="2"><span id="r_lwv">2</span> px</label><button id="r_ref">Ref 5,0</button></div>
+<div class="fnote">Ring, linje og referanse er kun visning – påvirker ikke CTC eller skala.</div></div>
 <div id="stage"><canvas id="cv"></canvas></div>
 <div class="row"><button id="b1">Hull 1</button><button id="b2">Hull 2</button><button id="bpan" class="on">Flytt bilde</button>
-<label>Kal <input id="dia" type="number" value="6.17" step="0.01" min="1"></label>
 <button id="fit" title="Tilpass visning">⤢</button></div>
 <div id="res">Ingen hull plassert.</div>
+<div id="det"></div>
 </div>
 <script>
 'use strict';
@@ -147,7 +151,7 @@ function homFit(ringPts,radii,c,phi,q,s0){const p0=[Math.cos(phi)/s0,-q*Math.sin
 function inv3(m){const [a,b,c,d,e,f,g,h,i]=m,A=e*i-f*h,B=-(d*i-f*g),C=d*h-e*g,det=a*A+b*B+c*C;if(Math.abs(det)<1e-30)return null;return [A/det,-(b*i-c*h)/det,(b*f-c*e)/det,B/det,(a*i-c*g)/det,-(a*f-c*d)/det,C/det,-(a*h-b*g)/det,(a*e-b*d)/det]}
 /* =================== App =================== */
 const $=id=>document.getElementById(id);
-const S={img:null,work:null,w:0,h:0,res:null,H:null,rect:null,rw:0,rh:0,ps:0.06,X0:-36,Y0:-40,WM:72,HM:80,mk:[null,null],act:null,view:{k:1,ox:0,oy:0},showRing:true,msg:''};
+const S={img:null,work:null,w:0,h:0,res:null,H:null,rect:null,rw:0,rh:0,ps:0.06,X0:-36,Y0:-40,WM:72,HM:80,mk:[null,null],act:null,ring:6.17,lw:2,ref:false,view:{k:1,ox:0,oy:0},showRing:true,msg:''};
 const MM_PER_MOA_100=29.089;
 function setInfo(t,cls){const e=$('stat');e.textContent=t?'· '+t:'';e.className=cls||''}
 async function loadFromImage(img){
@@ -193,14 +197,14 @@ function resize(){const st=$('stage'),r=st.getBoundingClientRect(),d=Math.min(3,
   const keep=S.view&&cv.width?{cx:(cv.width/2-S.view.ox)/S.view.k,cy:(cv.height/2-S.view.oy)/S.view.k,span:Math.min(cv.width,cv.height)/S.view.k}:null;
   cv.style.width=w+'px';cv.style.height=h+'px';cv.width=Math.round(w*d);cv.height=Math.round(h*d);S.dpr=d; // CSS-størrelse = bitmap/dpr: aldri strekk
   if(keep){const k=Math.min(cv.width,cv.height)/keep.span;S.view={k,ox:cv.width/2-keep.cx*k,oy:cv.height/2-keep.cy*k}}else fitView();
-  draw()}
+  placeDet();draw()}
 function fitView(){const W=cv.width||600,H=cv.height||600,span=40; // mm på korteste side ved start
   const k=Math.min(W,H)/span;S.view={k,ox:W/2-0*k,oy:H/2-3*k}} // k = bitmap-px per mm; senter ca. 3 mm under ringsenteret
 const toScr=(x,y)=>[S.view.ox+x*S.view.k,S.view.oy+y*S.view.k],toMm=(sx,sy)=>[(sx-S.view.ox)/S.view.k,(sy-S.view.oy)/S.view.k];
 function draw(){const W=cv.width,H=cv.height;cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#000';cx.fillRect(0,0,W,H);
   if(S.rect){const k=S.view.k*S.ps;cx.imageSmoothingEnabled=true;cx.drawImage(viewSrc(),S.view.ox+S.X0*S.view.k,S.view.oy+S.Y0*S.view.k,S.rw*k,S.rh*k)}
   if(S.res&&S.res.ok&&S.showRing){cx.strokeStyle=S.ringStyle||'rgba(60,200,255,.7)';cx.lineWidth=1.5*S.dpr;for(const r of NOM){const [a,b]=toScr(0,0);cx.beginPath();cx.arc(a,b,r/2*S.view.k,0,7);cx.stroke()}}
-  const dia=+$('dia').value||6.17;S.mk.forEach((m,i)=>{if(!m)return;const [a,b]=toScr(m.x,m.y),r=dia/2*S.view.k;cx.lineWidth=2*S.dpr;cx.strokeStyle=i===S.act?'#ffd400':'#ff7a1a';cx.beginPath();cx.arc(a,b,r,0,7);cx.stroke();
+  const dia=S.ring;S.mk.forEach((m,i)=>{if(!m)return;const [a,b]=toScr(m.x,m.y),r=dia/2*S.view.k;if(S.ref){cx.lineWidth=1*S.dpr;cx.strokeStyle='rgba(255,255,255,.75)';cx.beginPath();cx.arc(a,b,2.5*S.view.k,0,7);cx.stroke()}cx.lineWidth=S.lw*S.dpr;cx.strokeStyle=i===S.act?'#ffd400':'#ff7a1a';cx.beginPath();cx.arc(a,b,r,0,7);cx.stroke();
     cx.beginPath();cx.moveTo(a-r*0.5,b);cx.lineTo(a+r*0.5,b);cx.moveTo(a,b-r*0.5);cx.lineTo(a,b+r*0.5);cx.stroke();cx.fillStyle=cx.strokeStyle;cx.font=(13*S.dpr)+'px sans-serif';cx.fillText(String(i+1),a+r+4,b-r)});
   report()}
 /* ===== Bildefilter (kun visning på skjermen): port av hovedappens LUT (gamma → kontrast → invert; gråtone via lysstyrke).
@@ -226,8 +230,8 @@ function syncFilt(){$('f_gam').value=F.gam;$('f_gamv').textContent=fmt(F.gam,2);
 function result(){const a=S.mk[0],b=S.mk[1];if(!a||!b||!S.res||!S.res.ok)return null;const ctc=Math.hypot(a.x-b.x,a.y-b.y),moa=ctc/MM_PER_MOA_100,us=0.01*ctc,up=0.4,u=Math.hypot(us,up);return {ctc,moa,u,us,up}}
 const fmt=(v,d)=>v.toFixed(d).replace('.',',');
 function report(){const e=$('res'),r=result();if(!S.res||!S.res.ok){e.textContent='Ingen skala.';return}
-  if(!r){e.innerHTML='<span class="sm">Zoom inn, velg Hull 1 og trykk på hullet.</span>';return}
-  e.innerHTML=`<div class="big">CTC ${fmt(r.ctc,2)} mm · ${fmt(r.moa,2)} MOA</div><span class="sm">Veiledende ±${fmt(r.u,1)} mm${S.res.nRings<3?' · <b class="warn">bare '+S.res.nRings+' ringer</b>':''} · <u>detaljer</u></span><div class="det">Skala fra ringene (avvik mot ramme målt +0,7 %, n = 4): ±${fmt(r.us,2)} mm. Plassering av to hull ±${fmt(r.up,1)} mm (antatt). Ringen skal ligge innenfor ytterkanten av skadene. Dommerne avgjør offisielt.</div>`}
+  if(!r){e.innerHTML='<span class="sm">Zoom inn, velg Hull 1 og trykk på hullet.</span>';$('det').style.display='none';return}
+  e.innerHTML=`<div class="big">CTC ${fmt(r.ctc,2)} mm · ${fmt(r.moa,2)} MOA</div><span class="sm">Veiledende ±${fmt(r.u,1)} mm${S.res.nRings<3?' · <b class="warn">bare '+S.res.nRings+' ringer</b>':''} · <u>detaljer</u></span>`;$('det').innerHTML=`Skala fra ringene (avvik mot ramme målt +0,7 %, n = 4): ±${fmt(r.us,2)} mm. Plassering av to hull ±${fmt(r.up,1)} mm (antatt). Ringen skal ligge innenfor ytterkanten av skadene. Dommerne avgjør offisielt.<small>Trykk for å lukke.</small>`;placeDet()}
 /* interaksjon (v4): modus = aktiv markør (0/1) eller ingen (null = flytt bilde).
    Aktiv markør: kort trykk plasserer markøren der man trykket; ett-fingers DRAG hvor som helst flytter markøren relativt (finger × DAMP),
    visningen flyttes aldri av ett-fingers drag. Ingen markør: drag panorerer, trykk gjør ingenting. To fingre klyper/panorerer alltid. */
@@ -258,14 +262,20 @@ function updateMode(){let t;
   else t=`Hull ${S.act+1}: trykk, dra for å justere`;
   $('mode').textContent=t;$('b1').classList.toggle('on',S.act===0);$('b2').classList.toggle('on',S.act===1);$('bpan').classList.toggle('on',S.act==null)}
 function setAct(i){g=null;S.act=i;updateMode();draw()}
-$('res').onclick=()=>$('res').classList.toggle('open');$('b1').onclick=()=>setAct(S.act===0?null:0);$('b2').onclick=()=>setAct(S.act===1?null:1);$('bpan').onclick=()=>setAct(null);$('fit').onclick=()=>{fitView();draw()};$('dia').oninput=draw;
-$('tglFilt').onclick=()=>{const o=$('fpanel').style.display==='none';$('fpanel').style.display=o?'block':'none';$('tglFilt').classList.toggle('open',o);resize()};
-$('f_close').onclick=()=>{$('fpanel').style.display='none';$('tglFilt').classList.remove('open');resize()};
+function placeDet(){const d=$('det');if(d.style.display!=='block')return;const a=$('app').getBoundingClientRect(),r=$('res').getBoundingClientRect();d.style.bottom=Math.max(0,a.bottom-r.top)+'px'}
+$('res').onclick=()=>{if(!result())return;const d=$('det');d.style.display=d.style.display==='block'?'none':'block';placeDet()};$('det').onclick=()=>{$('det').style.display='none'};
+$('b1').onclick=()=>setAct(S.act===0?null:0);$('b2').onclick=()=>setAct(S.act===1?null:1);$('bpan').onclick=()=>setAct(null);$('fit').onclick=()=>{fitView();draw()};
+const setRing=v=>{S.ring=Math.max(3,Math.min(9,v));$('r_sz').value=S.ring;$('r_szv').textContent=fmt(S.ring,2);draw()};
+$('r_sz').addEventListener('input',()=>setRing(+$('r_sz').value));$('r_sz').addEventListener('dblclick',()=>setRing(6.17));$('r_reset').onclick=()=>setRing(6.17);
+$('r_lw').addEventListener('input',()=>{S.lw=+$('r_lw').value;$('r_lwv').textContent=S.lw;draw()});
+$('r_ref').onclick=()=>{S.ref=!S.ref;$('r_ref').classList.toggle('on',S.ref);draw()};
+$('tglFilt').onclick=()=>{const o=$('fpanel').style.display==='none';$('fpanel').style.display=o?'block':'none';$('tglFilt').classList.toggle('open',o);$('app').classList.toggle('fopen',o);resize()};
+$('f_close').onclick=()=>{$('fpanel').style.display='none';$('tglFilt').classList.remove('open');$('app').classList.remove('fopen');resize()};
 $('f_inv').onclick=()=>{F.inv=!F.inv;syncFilt();filtChanged(false)};$('f_gray').onclick=()=>{F.gray=!F.gray;syncFilt();filtChanged(false)};
 $('f_reset').onclick=()=>{Object.assign(F,FD);syncFilt();filtChanged(false)};
 for(const [id,key] of [['f_gam','gam'],['f_con','con']]){const el=$(id);el.addEventListener('input',()=>{F[key]=+el.value;syncFilt();filtChanged(true)});el.addEventListener('change',()=>{F[key]=+el.value;syncFilt();filtChanged(false)})}
 $('tglRing').onclick=()=>{S.showRing=!S.showRing;draw()};
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>loadFromImage(img);img.src=URL.createObjectURL(f)};
 window.addEventListener('resize',resize);window.addEventListener('orientationchange',()=>setTimeout(resize,200));if(window.ResizeObserver)new ResizeObserver(resize).observe($('stage'));if(window.visualViewport)visualViewport.addEventListener('resize',resize);resize();
-updateMode();window.NCM={rebuild:async o=>{const r=await buildRect(o);draw();return r},S,F,FD,filtActive,filterLut,filterData,filteredOf,viewSrc,smallRect,FPV,FFULL,syncFilt,filtChanged,setAct,loadFromImage,placeMarker,result,detectRings,identify,homFit,resize,fitView,draw};
+updateMode();window.NCM={setRing,rebuild:async o=>{const r=await buildRect(o);draw();return r},S,F,FD,filtActive,filterLut,filterData,filteredOf,viewSrc,smallRect,FPV,FFULL,syncFilt,filtChanged,setAct,loadFromImage,placeMarker,result,detectRings,identify,homFit,resize,fitView,draw};
 </script></body></html>
